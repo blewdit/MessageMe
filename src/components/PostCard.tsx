@@ -190,10 +190,11 @@ export function PostCard({
   return (
     <>
       <motion.article
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 transition-colors hover:border-neutral-300/80 dark:hover:border-slate-700"
+        initial={{ opacity: 0, y: 14, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        whileHover={{ y: -2 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+        className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800/90 p-4 sm:p-5 shadow-2xs hover:shadow-md hover:shadow-black/4 dark:hover:shadow-blue-950/30 hover:border-neutral-300/80 dark:hover:border-slate-700 transition-all"
       >
         {post.repost_of_id && (
           <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-slate-400">
@@ -432,35 +433,65 @@ export function PostCard({
         <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-1">
           <div className="flex items-center gap-1 sm:gap-2">
             <motion.button
-              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.9 }}
               type="button"
               onClick={handleToggleLike}
               disabled={likePending}
               aria-label={post.liked_by_me ? 'Убрать лайк' : 'Поставить лайк'}
-              className={`min-h-[40px] px-2.5 sm:px-3 rounded-xl inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer tabular-nums ${
+              className={`relative min-h-[40px] px-2.5 sm:px-3 rounded-xl inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer tabular-nums ${
                 post.liked_by_me
-                  ? 'bg-[#FFF2EF] dark:bg-blue-950/70 text-[#FF5238] dark:text-blue-400 font-semibold'
+                  ? 'bg-[#FFF2EF] dark:bg-blue-950/75 text-[#FF5238] dark:text-blue-400 font-semibold'
                   : 'text-neutral-600 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#141416] dark:hover:text-slate-100'
               }`}
             >
-              <motion.span
-                animate={post.liked_by_me ? { scale: [1, 1.38, 0.92, 1] } : { scale: 1 }}
-                transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                className="inline-flex"
-              >
-                <Heart
-                  className={`w-4 h-4 ${
+              <span className="relative inline-flex items-center justify-center">
+                <motion.span
+                  animate={
                     post.liked_by_me
-                      ? 'fill-[#FF5238] text-[#FF5238] dark:fill-blue-400 dark:text-blue-400'
-                      : ''
-                  }`}
-                />
-              </motion.span>
-              <span>{post.likes_count}</span>
+                      ? { scale: [1, 1.42, 0.9, 1], rotate: [0, -10, 8, 0] }
+                      : { scale: 1, rotate: 0 }
+                  }
+                  transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-flex"
+                >
+                  <Heart
+                    className={`w-4 h-4 ${
+                      post.liked_by_me
+                        ? 'fill-[#FF5238] text-[#FF5238] dark:fill-blue-400 dark:text-blue-400'
+                        : ''
+                    }`}
+                  />
+                </motion.span>
+                <AnimatePresence>
+                  {post.liked_by_me && (
+                    <motion.span
+                      key={`ring-${post.likes_count}`}
+                      initial={{ scale: 0.5, opacity: 0.85 }}
+                      animate={{ scale: 2.1, opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.42, ease: 'easeOut' }}
+                      className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#FF5238] dark:border-blue-400"
+                    />
+                  )}
+                </AnimatePresence>
+              </span>
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={post.likes_count}
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 5 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {post.likes_count}
+                </motion.span>
+              </AnimatePresence>
             </motion.button>
 
             <motion.button
-              whileTap={{ scale: 0.94 }}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.92 }}
               type="button"
               onClick={() => onOpenComments(post)}
               className="min-h-[40px] px-2.5 sm:px-3 rounded-xl inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-neutral-600 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#141416] dark:hover:text-slate-100 transition-colors cursor-pointer tabular-nums"
@@ -471,7 +502,8 @@ export function PostCard({
 
             <div className="relative">
               <motion.button
-                whileTap={{ scale: 0.94 }}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={() => setRepostMenuOpen((v) => !v)}
                 disabled={reposting}
@@ -481,7 +513,13 @@ export function PostCard({
                 {reposting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Repeat2 className="w-4 h-4" />
+                  <motion.span
+                    animate={{ rotate: repostMenuOpen ? 180 : 0 }}
+                    transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                    className="inline-flex"
+                  >
+                    <Repeat2 className="w-4 h-4" />
+                  </motion.span>
                 )}
                 <span>{post.reposts_count}</span>
               </motion.button>

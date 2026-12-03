@@ -15,6 +15,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import type { AppRoute } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { SoundMixerButton } from './SoundMixerButton';
 
 interface MobileNavProps {
   currentRoute: AppRoute;
@@ -61,7 +62,10 @@ export function MobileTopBar({
           <span>Пост</span>
         </motion.button>
 
-        <button
+        <SoundMixerButton placement="topbar" />
+
+        <motion.button
+          whileTap={{ scale: 0.9 }}
           type="button"
           onClick={onOpenAccountSwitcher}
           aria-label="Аккаунты и твинки"
@@ -71,36 +75,39 @@ export function MobileTopBar({
           {savedAccountsCount > 1 && (
             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF5238] dark:bg-blue-500" />
           )}
-        </button>
+        </motion.button>
 
         {isAdmin && (
-          <button
+          <motion.button
+            whileTap={{ scale: 0.9 }}
             type="button"
             onClick={() => onNavigate('admin')}
             aria-label="Админ-панель"
             className="w-10 h-10 rounded-xl text-[#FF5238] dark:text-blue-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
           >
             <Shield className="w-4 h-4" />
-          </button>
+          </motion.button>
         )}
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.9 }}
           type="button"
           onClick={toggleTheme}
           aria-label="Переключить тему"
           className="w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
         >
           {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.9 }}
           type="button"
           onClick={() => onNavigate('settings')}
           aria-label="Настройки"
           className="w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
         >
           <Settings className="w-4 h-4" />
-        </button>
+        </motion.button>
       </div>
     </header>
   );

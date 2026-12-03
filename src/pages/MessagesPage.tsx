@@ -96,6 +96,8 @@ export function MessagesPage({
 
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [reactionBarMessageId, setReactionBarMessageId] = useState<string | null>(null);
+  const [fullReactionMessageId, setFullReactionMessageId] = useState<string | null>(null);
+  const [heartBurstMessageId, setHeartBurstMessageId] = useState<string | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -420,9 +422,17 @@ export function MessagesPage({
     return () => window.removeEventListener('keydown', onWindowKeyDown);
   }, [activeConvId, imageFile, audioFile, newChatOpen, submitMessage]);
 
-  const handleToggleReaction = async (message: Message, emoji: string) => {
+  const triggerHeartBurst = (messageId: string) => {
+    setHeartBurstMessageId(messageId);
+    window.setTimeout(() => {
+      setHeartBurstMessageId((curr) => (curr === messageId ? null : curr));
+    }, 650);
+  };
+
+  const handleToggleReaction = async (message: Message, emoji: string, withBurst = false) => {
     if (!userId) return;
     setReactionBarMessageId(null);
+    setFullReactionMessageId(null);
 
     const existingReactions = message.reactions || [];
     const mine = existingReactions.find((r) => r.user_id === userId && r.emoji === emoji);
@@ -430,6 +440,9 @@ export function MessagesPage({
 
     if (!hasReacted) {
       playReactionSound();
+      if (withBurst) {
+        triggerHeartBurst(message.id);
+      }
     }
 
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -806,29 +819,32 @@ export function MessagesPage({
                         } rounded-r-2xl`;
 
                     const showReactionPicker = reactionBarMessageId === msg.id;
+                    const showFullReactionPicker = fullReactionMessageId === msg.id;
 
                     return (
                       <div key={msg.id}>
                         {showDayDivider && (
                           <div className="my-4 flex justify-center">
-                            <span className="px-3 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-neutral-200/70 dark:border-slate-800 text-[11px] font-semibold text-neutral-500 dark:text-slate-400 shadow-2xs">
+                            <span className="px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-neutral-200/70 dark:border-slate-800 text-[11px] font-semibold text-neutral-500 dark:text-slate-400 shadow-2xs">
                               {formatDayDivider(msg.created_at)}
                             </span>
                           </div>
                         )}
 
                         <motion.div
+                          layout="position"
                           initial={{
                             opacity: 0,
-                            x: isMine ? 14 : -14,
-                            y: 8,
-                            scale: 0.94,
+                            x: isMine ? 16 : -16,
+                            y: 10,
+                            scale: 0.93,
                           }}
                           animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
                           transition={{
                             type: 'spring',
-                            stiffness: 430,
-                            damping: 30,
+                            stiffness: 380,
+                            damping: 28,
+                            mass: 0.85,
                           }}
                           className={`group flex flex-col ${
                             isMine ? 'items-end' : 'items-start'
@@ -840,14 +856,29 @@ export function MessagesPage({
                             }`}
                           >
                             {/* Пузырь сообщения */}
-                            <div
-                              onDoubleClick={() => handleToggleReaction(msg, '❤️')}
-                              className={`relative px-3.5 py-2 shadow-xs select-text transition-shadow ${bubbleRadiusClass} ${
+                            <motion.div
+                              whileTap={{ scale: 0.99 }}
+                              onDoubleClick={() => handleToggleReaction(msg, '❤️', true)}
+                              className={`relative px-3.5 py-2 shadow-sm select-text transition-shadow ${bubbleRadiusClass} ${
                                 isMine
-                                  ? 'bg-gradient-to-br from-[#FF5238] to-[#FF742F] dark:from-blue-600 dark:to-blue-500 text-white'
+                                  ? 'bg-gradient-to-br from-[#FF5238] to-[#FF742F] dark:from-blue-600 dark:to-blue-500 text-white shadow-[#FF5238]/15 dark:shadow-blue-600/20'
                                   : 'bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-[#141416] dark:text-slate-100'
                               }`}
                             >
+                              <AnimatePresence>
+                                {heartBurstMessageId === msg.id && (
+                                  <motion.div
+                                    initial={{ opacity: 0, scale: 0.3, y: 6 }}
+                                    animate={{ opacity: [0, 1, 1, 0], scale: [0.3, 1.45, 1.15, 0.9], y: [6, -16, -24, -34] }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+                                    className="pointer-events-none absolute inset-0 flex items-center justify-center z-20 text-3xl drop-shadow-md"
+                                  >
+                                    ❤️
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+
                               {safeImg && (
                                 <button
                                   type="button"
@@ -858,13 +889,13 @@ export function MessagesPage({
                                     src={safeImg}
                                     alt="Вложение"
                                     referrerPolicy="no-referrer"
-                                    className="max-h-64 w-auto object-cover rounded-xl"
+                                    className="max-h-64 w-auto object-cover rounded-xl hover:scale-[1.015] transition-transform duration-200"
                                   />
                                 </button>
                               )}
 
                               {msg.audio_url && (
-                                <div className="mb-1.5 min-w-[205px] sm:min-w-[255px]">
+                                <div className="mb-1.5 min-w-[215px] sm:min-w-[265px]">
                                   <AudioPlayer
                                     src={msg.audio_url}
                                     title={msg.audio_title}
@@ -889,26 +920,29 @@ export function MessagesPage({
                                 <span>{formatMessageTime(msg.created_at)}</span>
                                 {isMine && <CheckCheck className="w-3 h-3" aria-hidden="true" />}
                               </div>
-                            </div>
+                            </motion.div>
 
                             {/* Кнопка выбора реакции */}
                             <div className="relative shrink-0 self-center">
-                              <button
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.88 }}
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  setFullReactionMessageId(null);
                                   setReactionBarMessageId((curr) =>
                                     curr === msg.id ? null : msg.id
-                                  )
-                                }
+                                  );
+                                }}
                                 aria-label="Поставить реакцию"
                                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                                  showReactionPicker
+                                  showReactionPicker || showFullReactionPicker
                                     ? 'opacity-100 bg-white dark:bg-slate-800 text-[#FF5238] dark:text-blue-400 shadow-sm'
-                                    : 'opacity-70 sm:opacity-0 sm:group-hover:opacity-100 bg-white/80 dark:bg-slate-900/80 text-neutral-400 hover:text-[#FF5238] dark:hover:text-blue-400 border border-neutral-200/70 dark:border-slate-700/70'
+                                    : 'opacity-75 sm:opacity-0 sm:group-hover:opacity-100 bg-white/85 dark:bg-slate-900/85 text-neutral-400 hover:text-[#FF5238] dark:hover:text-blue-400 border border-neutral-200/70 dark:border-slate-700/70'
                                 }`}
                               >
                                 <SmilePlus className="w-3.5 h-3.5" />
-                              </button>
+                              </motion.button>
 
                               <AnimatePresence>
                                 {showReactionPicker && (
@@ -918,73 +952,133 @@ export function MessagesPage({
                                       onClick={() => setReactionBarMessageId(null)}
                                     />
                                     <motion.div
-                                      initial={{ opacity: 0, scale: 0.85, y: 6 }}
+                                      initial={{ opacity: 0, scale: 0.82, y: 8 }}
                                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                                      exit={{ opacity: 0, scale: 0.85, y: 6 }}
+                                      exit={{ opacity: 0, scale: 0.84, y: 6 }}
                                       transition={{
                                         type: 'spring',
-                                        stiffness: 500,
-                                        damping: 30,
+                                        stiffness: 420,
+                                        damping: 26,
+                                        mass: 0.8,
                                       }}
-                                      className={`absolute bottom-9 z-30 flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 shadow-xl ${
-                                        isMine ? 'right-0' : 'left-0'
+                                      className={`absolute bottom-9 z-30 flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-neutral-200/90 dark:border-slate-700/80 shadow-xl ${
+                                        isMine ? 'right-0 origin-bottom-right' : 'left-0 origin-bottom-left'
                                       }`}
                                     >
                                       {QUICK_REACTION_EMOJIS.map((em, i) => (
                                         <motion.button
                                           key={em}
                                           type="button"
-                                          initial={{ opacity: 0, scale: 0.5 }}
-                                          animate={{ opacity: 1, scale: 1 }}
-                                          transition={{ delay: i * 0.022 }}
-                                          whileHover={{ scale: 1.28, y: -2 }}
-                                          whileTap={{ scale: 0.88 }}
-                                          onClick={() => handleToggleReaction(msg, em)}
-                                          className="w-8 h-8 rounded-full hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center text-lg leading-none cursor-pointer"
+                                          initial={{ opacity: 0, scale: 0.4, y: 6 }}
+                                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                                          transition={{
+                                            delay: i * 0.025,
+                                            type: 'spring',
+                                            stiffness: 500,
+                                            damping: 24,
+                                          }}
+                                          whileHover={{ scale: 1.32, y: -4 }}
+                                          whileTap={{ scale: 0.84 }}
+                                          onClick={() => handleToggleReaction(msg, em, em === '❤️')}
+                                          className="w-8 h-8 rounded-full hover:bg-neutral-100/90 dark:hover:bg-slate-800/90 flex items-center justify-center text-lg leading-none cursor-pointer"
                                         >
                                           {em}
                                         </motion.button>
                                       ))}
+                                      <motion.button
+                                        type="button"
+                                        whileHover={{ scale: 1.15 }}
+                                        whileTap={{ scale: 0.88 }}
+                                        onClick={() => {
+                                          setReactionBarMessageId(null);
+                                          setFullReactionMessageId(msg.id);
+                                        }}
+                                        aria-label="Все смайлики для реакции"
+                                        className="w-7 h-7 ml-0.5 rounded-full bg-neutral-100 dark:bg-slate-800 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/80 text-neutral-500 hover:text-[#FF5238] dark:text-slate-300 dark:hover:text-blue-400 flex items-center justify-center cursor-pointer"
+                                      >
+                                        <Plus className="w-3.5 h-3.5" />
+                                      </motion.button>
                                     </motion.div>
                                   </>
                                 )}
                               </AnimatePresence>
+
+                              <EmojiPickerPopover
+                                open={showFullReactionPicker}
+                                onClose={() => setFullReactionMessageId(null)}
+                                onSelect={(em) => handleToggleReaction(msg, em, em === '❤️')}
+                                align={isMine ? 'right' : 'left'}
+                                placement="top"
+                                layoutGroupId={`msg-react-tabs-${msg.id}`}
+                              />
                             </div>
                           </div>
 
                           {/* Отображение реакций под пузырём */}
-                          {reactionGroups.size > 0 && (
-                            <div
-                              className={`mt-1 flex flex-wrap gap-1 ${
-                                isMine ? 'justify-end' : 'justify-start'
-                              }`}
-                            >
-                              {Array.from(reactionGroups.entries()).map(([emoji, info]) => (
-                                <motion.button
-                                  key={emoji}
-                                  layout
-                                  initial={{ scale: 0.5, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  whileTap={{ scale: 0.88 }}
-                                  transition={{
-                                    type: 'spring',
-                                    stiffness: 500,
-                                    damping: 26,
-                                  }}
-                                  type="button"
-                                  onClick={() => handleToggleReaction(msg, emoji)}
-                                  className={`h-6 px-2 rounded-full text-xs font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer tabular-nums ${
-                                    info.reactedByMe
-                                      ? 'bg-[#FFF2EF] dark:bg-blue-950/80 border-[#FF5238]/40 dark:border-blue-500/60 text-[#E03521] dark:text-blue-300'
-                                      : 'bg-white/95 dark:bg-slate-900/95 border-neutral-200/80 dark:border-slate-700 text-neutral-700 dark:text-slate-300 hover:border-neutral-300 dark:hover:border-slate-600'
-                                  }`}
-                                >
-                                  <span className="text-sm leading-none">{emoji}</span>
-                                  {info.count > 1 && <span>{info.count}</span>}
-                                </motion.button>
-                              ))}
-                            </div>
-                          )}
+                          <AnimatePresence initial={false}>
+                            {reactionGroups.size > 0 && (
+                              <motion.div
+                                layout
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                                className={`mt-1.5 flex flex-wrap gap-1 ${
+                                  isMine ? 'justify-end' : 'justify-start'
+                                }`}
+                              >
+                                <AnimatePresence mode="popLayout" initial={false}>
+                                  {Array.from(reactionGroups.entries()).map(([emoji, info]) => (
+                                    <motion.button
+                                      key={emoji}
+                                      layout
+                                      initial={{ scale: 0.4, opacity: 0 }}
+                                      animate={{ scale: 1, opacity: 1 }}
+                                      exit={{ scale: 0.4, opacity: 0 }}
+                                      whileHover={{ scale: 1.07 }}
+                                      whileTap={{ scale: 0.88 }}
+                                      transition={{
+                                        type: 'spring',
+                                        stiffness: 420,
+                                        damping: 26,
+                                        mass: 0.75,
+                                      }}
+                                      type="button"
+                                      onClick={() => handleToggleReaction(msg, emoji, emoji === '❤️')}
+                                      className={`h-6.5 px-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer tabular-nums shadow-2xs ${
+                                        info.reactedByMe
+                                          ? 'bg-[#FFF2EF] dark:bg-blue-950/85 border-[#FF5238]/45 dark:border-blue-500/65 text-[#E03521] dark:text-blue-300'
+                                          : 'bg-white/95 dark:bg-slate-900/95 border-neutral-200/80 dark:border-slate-700 text-neutral-700 dark:text-slate-300 hover:border-neutral-300 dark:hover:border-slate-600'
+                                      }`}
+                                    >
+                                      <motion.span
+                                        key={`${emoji}-${info.reactedByMe ? 'on' : 'off'}`}
+                                        initial={{ scale: 1.35, rotate: -10 }}
+                                        animate={{ scale: 1, rotate: 0 }}
+                                        transition={{ type: 'spring', stiffness: 480, damping: 20 }}
+                                        className="text-sm leading-none inline-block"
+                                      >
+                                        {emoji}
+                                      </motion.span>
+                                      {info.count > 1 && (
+                                        <AnimatePresence mode="popLayout" initial={false}>
+                                          <motion.span
+                                            key={info.count}
+                                            initial={{ opacity: 0, y: -6 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: 6 }}
+                                            transition={{ duration: 0.16 }}
+                                          >
+                                            {info.count}
+                                          </motion.span>
+                                        </AnimatePresence>
+                                      )}
+                                    </motion.button>
+                                  ))}
+                                </AnimatePresence>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </motion.div>
                       </div>
                     );
@@ -1019,44 +1113,60 @@ export function MessagesPage({
               onSubmit={handleSend}
               className="relative p-2.5 sm:p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-neutral-200/80 dark:border-slate-800 shrink-0"
             >
-              {(imagePreview || audioFile) && (
-                <div className="mb-2.5 flex flex-wrap items-center gap-3 max-w-3xl mx-auto">
-                  {imagePreview && (
-                    <div className="relative inline-block">
-                      <img
-                        src={imagePreview}
-                        alt="Предпросмотр"
-                        className="h-18 w-18 object-cover rounded-xl border border-neutral-200 dark:border-slate-700"
-                      />
-                      <button
-                        type="button"
-                        onClick={clearImage}
-                        aria-label="Убрать изображение"
-                        className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center cursor-pointer"
+              <AnimatePresence>
+                {(imagePreview || audioFile) && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0, y: 6 }}
+                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: 6 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    className="mb-2.5 flex flex-wrap items-center gap-3 max-w-3xl mx-auto overflow-hidden"
+                  >
+                    {imagePreview && (
+                      <motion.div
+                        initial={{ scale: 0.86, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="relative inline-block pt-1 pr-1"
                       >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
+                        <img
+                          src={imagePreview}
+                          alt="Предпросмотр"
+                          className="h-18 w-18 object-cover rounded-xl border border-neutral-200 dark:border-slate-700 shadow-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={clearImage}
+                          aria-label="Убрать изображение"
+                          className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center cursor-pointer hover:bg-black"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
+                    )}
 
-                  {audioFile && (
-                    <div className="h-10 pl-3 pr-2 rounded-xl bg-[#FFF2EF] dark:bg-blue-950/60 border border-[#FF5238]/25 dark:border-blue-500/30 flex items-center gap-2 max-w-[260px]">
-                      <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400 shrink-0" />
-                      <span className="text-xs font-medium text-[#141416] dark:text-slate-100 truncate">
-                        {audioFile.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={clearAudio}
-                        aria-label="Убрать MP3"
-                        className="w-6 h-6 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-neutral-500 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
+                    {audioFile && (
+                      <motion.div
+                        initial={{ scale: 0.9, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="h-10 pl-3 pr-2 rounded-xl bg-[#FFF2EF] dark:bg-blue-950/60 border border-[#FF5238]/25 dark:border-blue-500/30 flex items-center gap-2 max-w-[260px]"
                       >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+                        <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400 shrink-0" />
+                        <span className="text-xs font-medium text-[#141416] dark:text-slate-100 truncate">
+                          {audioFile.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={clearAudio}
+                          aria-label="Убрать MP3"
+                          className="w-6 h-6 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-neutral-500 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div className="max-w-3xl mx-auto flex items-center gap-1 sm:gap-2 relative">
                 <input
@@ -1076,7 +1186,9 @@ export function MessagesPage({
                   className="hidden"
                 />
 
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.9 }}
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => fileInputRef.current?.click()}
@@ -1084,9 +1196,11 @@ export function MessagesPage({
                   className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <ImageIcon className="w-5 h-5" />
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.9 }}
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => audioInputRef.current?.click()}
@@ -1094,10 +1208,12 @@ export function MessagesPage({
                   className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <Music className="w-5 h-5" />
-                </button>
+                </motion.button>
 
                 <div className="relative">
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.9 }}
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setEmojiPickerOpen((v) => !v)}
@@ -1109,13 +1225,14 @@ export function MessagesPage({
                     }`}
                   >
                     <Smile className="w-5 h-5" />
-                  </button>
+                  </motion.button>
 
                   <EmojiPickerPopover
                     open={emojiPickerOpen}
                     onClose={() => setEmojiPickerOpen(false)}
                     onSelect={handleInsertEmoji}
                     align="left"
+                    layoutGroupId="composer-emoji-tabs"
                   />
                 </div>
 

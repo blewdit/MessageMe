@@ -173,21 +173,41 @@ export function NotificationsPage({
                       ? 'поделился(-ась) вашей публикацией'
                       : 'отправил(а) вам личное сообщение';
 
+            const badgeColors =
+              item.type === 'follow'
+                ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-700/60'
+                : item.type === 'like'
+                  ? 'bg-rose-50 dark:bg-rose-950/80 text-[#FF5238] dark:text-rose-400 border-rose-200/80 dark:border-rose-700/60'
+                  : item.type === 'comment'
+                    ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-700/60'
+                    : item.type === 'repost'
+                      ? 'bg-violet-50 dark:bg-violet-950/80 text-violet-600 dark:text-violet-400 border-violet-200/80 dark:border-violet-700/60'
+                      : 'bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 border-blue-200/80 dark:border-blue-700/60';
+
             return (
               <motion.button
                 key={item.id}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: Math.min(idx * 0.025, 0.25), duration: 0.18 }}
+                initial={{ opacity: 0, x: -10, y: 4 }}
+                animate={{ opacity: 1, x: 0, y: 0 }}
+                transition={{
+                  delay: Math.min(idx * 0.025, 0.25),
+                  type: 'spring',
+                  stiffness: 400,
+                  damping: 30,
+                }}
+                whileHover={{ x: 2 }}
                 whileTap={{ scale: 0.99 }}
                 type="button"
                 onClick={() => handleNotificationClick(item)}
-                className={`w-full p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                className={`relative w-full p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                   item.is_read
                     ? 'hover:bg-neutral-50 dark:hover:bg-slate-800/60'
-                    : 'bg-[#FFF2EF]/45 hover:bg-[#FFF2EF]/70 dark:bg-blue-950/35 dark:hover:bg-blue-950/55'
+                    : 'bg-[#FFF2EF]/50 hover:bg-[#FFF2EF]/80 dark:bg-blue-950/40 dark:hover:bg-blue-950/60'
                 }`}
               >
+                {!item.is_read && (
+                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FF5238] dark:bg-blue-500" />
+                )}
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative shrink-0">
                     <Avatar
@@ -196,7 +216,9 @@ export function NotificationsPage({
                       username={item.actor?.username}
                       size="md"
                     />
-                    <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 flex items-center justify-center text-[#FF5238] dark:text-blue-400">
+                    <span
+                      className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border flex items-center justify-center shadow-2xs ${badgeColors}`}
+                    >
                       <Icon className="w-3 h-3" />
                     </span>
                   </div>
@@ -213,7 +235,7 @@ export function NotificationsPage({
                 </div>
 
                 {!item.is_read && (
-                  <span className="text-[11px] font-semibold text-[#FF5238] dark:text-blue-400 shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FF5238]/10 dark:bg-blue-500/20 text-[11px] font-semibold text-[#FF5238] dark:text-blue-300 shrink-0">
                     Новое
                   </span>
                 )}

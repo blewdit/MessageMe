@@ -223,22 +223,24 @@ export function FeedPage({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.95 }}
               type="button"
               onClick={() => setSort((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-xs font-medium text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-xs font-medium text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
             >
               <ArrowDownUp className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
               <span>{sort === 'newest' ? 'Сначала новые' : 'Сначала старые'}</span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.9, rotate: 90 }}
               type="button"
               onClick={loadInitial}
               aria-label="Обновить ленту"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-white flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-white flex items-center justify-center cursor-pointer shadow-2xs"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -348,7 +350,12 @@ export function FeedPage({
 
       {/* Правая панель рекомендаций (на десктопе) */}
       <aside className="hidden lg:block sticky top-6 space-y-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+          className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 shadow-2xs"
+        >
           <h2 className="text-sm font-bold text-[#141416] dark:text-slate-100">
             Люди в MessageMe
           </h2>
@@ -374,8 +381,14 @@ export function FeedPage({
                 Пока здесь только вы — пригласите друзей присоединиться!
               </p>
             ) : (
-              suggestions.map((person) => (
-                <div key={person.id} className="flex items-center justify-between gap-2.5">
+              suggestions.map((person, idx) => (
+                <motion.div
+                  key={person.id}
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: idx * 0.04, duration: 0.2 }}
+                  className="flex items-center justify-between gap-2.5"
+                >
                   <button
                     type="button"
                     onClick={() => onOpenProfile(person.id)}
@@ -388,7 +401,7 @@ export function FeedPage({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate">
+                      <p className="text-xs font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
                         {person.full_name}
                       </p>
                       <p className="text-[11px] font-mono text-neutral-400 dark:text-slate-500 truncate">
@@ -396,7 +409,8 @@ export function FeedPage({
                       </p>
                     </div>
                   </button>
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.92 }}
                     type="button"
                     onClick={() => handleFollowSuggestion(person)}
                     disabled={followBusyId === person.id}
@@ -417,12 +431,12 @@ export function FeedPage({
                         <span>Читать</span>
                       </>
                     )}
-                  </button>
-                </div>
+                  </motion.button>
+                </motion.div>
               ))
             )}
           </div>
-        </div>
+        </motion.div>
       </aside>
     </div>
   );

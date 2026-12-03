@@ -4,6 +4,7 @@ const MEDIA_VOLUME_KEY = 'messageme_media_volume';
 
 let audioCtx: AudioContext | null = null;
 const volumeListeners = new Set<() => void>();
+const wavCache = new Map<string, string>();
 
 function notifyVolumeListeners() {
   volumeListeners.forEach((cb) => {
@@ -22,7 +23,7 @@ export function subscribeVolumeChange(cb: () => void): () => void {
   };
 }
 
-function getAudioContext(): AudioContext | null {
+async function ensureAudioContext(): Promise<AudioContext | null> {
   if (typeof window === 'undefined') return null;
   try {
     const Ctx =
@@ -33,7 +34,7 @@ function getAudioContext(): AudioContext | null {
       audioCtx = new Ctx();
     }
     if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
+      await audioCtx.resume().catch(() => {});
     }
     return audioCtx;
   } catch {
@@ -75,6 +76,9 @@ export function setSoundVolume(vol: number): void {
   const clamped = Math.min(1, Math.max(0, vol));
   try {
     localStorage.setItem(SOUND_VOLUME_KEY, String(clamped));
+    if (clamped > 0 && !isSoundEnabled()) {
+      localStorage.setItem(SOUND_STORAGE_KEY, 'true');
+    }
   } catch {
     // ignore
   }
@@ -103,10 +107,23 @@ export function setMediaVolume(vol: number): void {
   notifyVolumeListeners();
 }
 
+// Перцептивная кривая громкости: ухо слышит громкость логарифмически
+export function toPerceptualGain(linearVol: number, maxGain = 0.36): number {
+  const clamped = Math.min(1, Math.max(0, linearVol));
+  if (clamped <= 0.001) return 0;
+  return Math.pow(clamped, 1.65) * maxGain;
+}
+
+export function toMediaElementVolume(linearVol: number): number {
+  const clamped = Math.min(1, Math.max(0, linearVol));
+  if (clamped <= 0.001) return 0;
+  return Math.min(1, Math.pow(clamped, 1.35));
+}
+
 // Инициализируем AudioContext на первом действии пользователя для Edge/Yandex/Chrome/Safari
 if (typeof window !== 'undefined') {
   const unlock = () => {
-    getAudioContext();
+    void ensureAudioContext();
     window.removeEventListener('pointerdown', unlock);
     window.removeEventListener('keydown', unlock);
   };
@@ -114,66 +131,158 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', unlock, { passive: true });
 }
 
-function playTone(
-  frequency: number,
-  startOffsetSec: number,
-  durationSec: number,
-  basePeakGain = 0.09,
-  type: OscillatorType = 'sine',
-  overrideVolume?: number
-) {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+// Резервная генерация WAV в памяти на случай, если Web Audio API ограничен политикой браузера
+function buildChimeWavDataUri(notes: Array<{ freq: number; start: number; dur: number }>): string {
+  const key = notes.map((n) => `${n.freq}:${n.start}:${n.dur}`).join('|');
+  const cached = wavCache.get(key);
+  if (cached) return cached;
 
-  const vol = overrideVolume !== undefined ? overrideVolume : getSoundVolume();
-  if (vol <= 0.001) return;
+  const sampleRate = 22050;
+  const totalSec = Math.max(...notes.map((n) => n.start + n.dur)) + 0.05;
+  const numSamples = Math.floor(sampleRate * totalSec);
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
 
-  const scaledPeak = Math.max(0.0005, basePeakGain * vol);
-  const now = ctx.currentTime + startOffsetSec;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
 
-  osc.type = type;
-  osc.frequency.setValueAtTime(frequency, now);
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(scaledPeak, now + 0.014);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-
-  osc.start(now);
-  osc.stop(now + durationSec + 0.02);
-}
-
-export function playNotificationSound(force = false, overrideVolume?: number): void {
-  if (!force && !isSoundEnabled()) return;
-  try {
-    playTone(659.25, 0, 0.14, 0.085, 'sine', overrideVolume);
-    playTone(880.0, 0.09, 0.22, 0.075, 'sine', overrideVolume);
-  } catch {
-    // ignore audio errors
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    let sample = 0;
+    for (const n of notes) {
+      if (t >= n.start && t <= n.start + n.dur) {
+        const localT = t - n.start;
+        const attack = Math.min(1, localT / 0.012);
+        const decay = Math.exp((-localT / n.dur) * 3.8);
+        sample += Math.sin(2 * Math.PI * n.freq * localT) * attack * decay * 0.45;
+      }
+    }
+    const clamped = Math.max(-1, Math.min(1, sample));
+    view.setInt16(44 + i * 2, clamped * 32767, true);
   }
-}
 
-export function playMessageSound(force = false, overrideVolume?: number): void {
-  if (!force && !isSoundEnabled()) return;
-  try {
-    playTone(523.25, 0, 0.09, 0.075, 'triangle', overrideVolume);
-    playTone(659.25, 0.06, 0.11, 0.075, 'triangle', overrideVolume);
-    playTone(783.99, 0.12, 0.16, 0.065, 'sine', overrideVolume);
-  } catch {
-    // ignore audio errors
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
   }
+  const uri = `data:audio/wav;base64,${btoa(binary)}`;
+  wavCache.set(key, uri);
+  return uri;
 }
 
-export function playReactionSound(): void {
-  if (!isSoundEnabled()) return;
+function playWavFallback(
+  notes: Array<{ freq: number; start: number; dur: number }>,
+  linearVol: number
+): void {
   try {
-    playTone(740, 0, 0.06, 0.045, 'sine');
-    playTone(987.77, 0.04, 0.09, 0.04, 'sine');
+    const uri = buildChimeWavDataUri(notes);
+    const audio = new Audio(uri);
+    audio.volume = toMediaElementVolume(linearVol);
+    audio.play().catch(() => {});
   } catch {
     // ignore
   }
+}
+
+async function playSequence(
+  notes: Array<{
+    freq: number;
+    start: number;
+    dur: number;
+    basePeak?: number;
+    type?: OscillatorType;
+  }>,
+  force: boolean,
+  overrideVolume?: number
+): Promise<void> {
+  if (!force && !isSoundEnabled()) return;
+  const vol = overrideVolume !== undefined ? overrideVolume : getSoundVolume();
+  if (vol <= 0.001) return;
+
+  try {
+    const ctx = await ensureAudioContext();
+    if (!ctx || ctx.state !== 'running') {
+      playWavFallback(notes, vol);
+      return;
+    }
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(1, ctx.currentTime);
+    master.connect(ctx.destination);
+
+    const baseTime = ctx.currentTime + 0.005;
+    for (const n of notes) {
+      const peak = toPerceptualGain(vol, n.basePeak ?? 0.34);
+      if (peak <= 0.0002) continue;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = n.type ?? 'sine';
+      osc.frequency.setValueAtTime(n.freq, baseTime + n.start);
+
+      const startAt = baseTime + n.start;
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + n.dur);
+
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(startAt);
+      osc.stop(startAt + n.dur + 0.025);
+    }
+  } catch {
+    playWavFallback(notes, vol);
+  }
+}
+
+export function playNotificationSound(force = false, overrideVolume?: number): void {
+  void playSequence(
+    [
+      { freq: 659.25, start: 0, dur: 0.14, basePeak: 0.34, type: 'sine' },
+      { freq: 880.0, start: 0.085, dur: 0.24, basePeak: 0.3, type: 'sine' },
+    ],
+    force,
+    overrideVolume
+  );
+}
+
+export function playMessageSound(force = false, overrideVolume?: number): void {
+  void playSequence(
+    [
+      { freq: 523.25, start: 0, dur: 0.09, basePeak: 0.3, type: 'triangle' },
+      { freq: 659.25, start: 0.055, dur: 0.11, basePeak: 0.3, type: 'triangle' },
+      { freq: 783.99, start: 0.115, dur: 0.18, basePeak: 0.26, type: 'sine' },
+    ],
+    force,
+    overrideVolume
+  );
+}
+
+export function playReactionSound(overrideVolume?: number): void {
+  void playSequence(
+    [
+      { freq: 740, start: 0, dur: 0.065, basePeak: 0.2, type: 'sine' },
+      { freq: 987.77, start: 0.04, dur: 0.1, basePeak: 0.18, type: 'sine' },
+    ],
+    false,
+    overrideVolume
+  );
 }

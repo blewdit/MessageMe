@@ -17,6 +17,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import type { AppRoute, Profile } from '../types';
 import { BrandLogo } from './BrandLogo';
 import { Avatar } from './Avatar';
+import { SoundMixerButton } from './SoundMixerButton';
 
 interface SidebarProps {
   currentRoute: AppRoute;
@@ -77,6 +78,7 @@ export function Sidebar({
           </button>
 
           <motion.button
+            whileHover={{ rotate: 12, scale: 1.06 }}
             whileTap={{ scale: 0.9 }}
             type="button"
             onClick={toggleTheme}
@@ -84,7 +86,18 @@ export function Sidebar({
             aria-label="Переключить тему оформления"
             className="hidden xl:flex w-9 h-9 rounded-xl items-center justify-center text-neutral-500 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 transition-colors cursor-pointer shrink-0"
           >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isDark ? 'sun' : 'moon'}
+                initial={{ rotate: -45, scale: 0.5, opacity: 0 }}
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                exit={{ rotate: 45, scale: 0.5, opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="inline-flex"
+              >
+                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </motion.span>
+            </AnimatePresence>
           </motion.button>
         </div>
 
@@ -143,6 +156,7 @@ export function Sidebar({
 
         <div className="mt-5 space-y-2">
           <motion.button
+            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.97 }}
             type="button"
             onClick={onOpenComposer}
@@ -152,7 +166,8 @@ export function Sidebar({
             <span className="hidden xl:inline">Новая запись</span>
           </motion.button>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.97 }}
             type="button"
             onClick={onOpenAccountSwitcher}
             title="Сменить аккаунт (твинки)"
@@ -162,16 +177,19 @@ export function Sidebar({
             <span className="hidden xl:inline">
               Твинки {savedAccountsCount > 1 ? `(${savedAccountsCount})` : ''}
             </span>
-          </button>
+          </motion.button>
 
-          <button
+          <SoundMixerButton placement="sidebar" />
+
+          <motion.button
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={toggleTheme}
             aria-label="Переключить тему"
             className="xl:hidden w-full h-10 rounded-xl border border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-300 flex items-center justify-center cursor-pointer"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          </motion.button>
         </div>
       </div>
 

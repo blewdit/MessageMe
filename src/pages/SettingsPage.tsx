@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Bell,
@@ -23,6 +23,7 @@ import { useToast } from '../contexts/ToastContext';
 import { updateNotificationPreferences } from '../services/profilesService';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { VolumeSlider } from '../components/VolumeSlider';
 import { translateError } from '../utils/errors';
 import { validatePassword } from '../utils/validators';
 import {
@@ -33,6 +34,7 @@ import {
   setMediaVolume,
   setSoundEnabled,
   setSoundVolume,
+  subscribeVolumeChange,
 } from '../utils/sound';
 
 interface SettingsPageProps {
@@ -66,6 +68,14 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
   const [notifVolume, setNotifVolume] = useState(() => getSoundVolume());
   const [playerVolume, setPlayerVolume] = useState(() => getMediaVolume());
 
+  useEffect(() => {
+    return subscribeVolumeChange(() => {
+      setSoundsOn(isSoundEnabled());
+      setNotifVolume(getSoundVolume());
+      setPlayerVolume(getMediaVolume());
+    });
+  }, []);
+
   if (!user || !profile) return null;
 
   const handleToggleSound = () => {
@@ -73,21 +83,31 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
     setSoundsOn(next);
     setSoundEnabled(next);
     if (next) {
-      playNotificationSound(true, notifVolume);
+      const targetVol = notifVolume > 0 ? notifVolume : 0.75;
+      if (notifVolume === 0) {
+        setNotifVolume(targetVol);
+        setSoundVolume(targetVol);
+      }
+      playNotificationSound(true, targetVol);
       showToast('Звуковые уведомления включены', 'success');
     } else {
       showToast('Звуковые уведомления выключены', 'info');
     }
   };
 
-  const handleNotifVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = Number(e.target.value);
+  const handleNotifVolumeChange = (next: number) => {
     setNotifVolume(next);
     setSoundVolume(next);
+    if (next === 0) {
+      setSoundsOn(false);
+      setSoundEnabled(false);
+    } else if (!soundsOn) {
+      setSoundsOn(true);
+      setSoundEnabled(true);
+    }
   };
 
-  const handlePlayerVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = Number(e.target.value);
+  const handlePlayerVolumeChange = (next: number) => {
     setPlayerVolume(next);
     setMediaVolume(next);
   };
@@ -370,50 +390,87 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
           </div>
 
           {/* Регулятор громкости уведомлений */}
-          <div className="py-3.5 space-y-2">
+          <div className="py-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#141416] dark:text-slate-100">
                 <Volume2 className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                 <span>Громкость уведомлений</span>
               </div>
-              <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-slate-400 tabular-nums">
-                {Math.round(notifVolume * 100)}%
-              </span>
+              <div className="flex items-center gap-1">
+                {[
+                  { label: 'Выкл', val: 0 },
+                  { label: '35%', val: 0.35 },
+                  { label: '70%', val: 0.7 },
+                  { label: '100%', val: 1 },
+                ].map((preset) => {
+                  const current = soundsOn ? notifVolume : 0;
+                  const active = Math.abs(current - preset.val) < 0.03;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        handleNotifVolumeChange(preset.val);
+                        if (preset.val > 0) playNotificationSound(true, preset.val);
+                      }}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                          : 'bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={notifVolume}
+            <VolumeSlider
+              value={soundsOn ? notifVolume : 0}
               onChange={handleNotifVolumeChange}
-              onMouseUp={() => playNotificationSound(true, notifVolume)}
-              onTouchEnd={() => playNotificationSound(true, notifVolume)}
-              aria-label="Громкость уведомлений"
-              className="w-full h-2 rounded-lg accent-[#FF5238] dark:accent-blue-500 cursor-pointer"
+              onCommit={(v) => {
+                if (v > 0) playNotificationSound(true, v);
+              }}
+              label="Громкость уведомлений"
             />
           </div>
 
           {/* Регулятор громкости MP3 плеера */}
-          <div className="py-3.5 space-y-2">
+          <div className="py-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#141416] dark:text-slate-100">
                 <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                 <span>Громкость MP3-плеера</span>
               </div>
-              <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-slate-400 tabular-nums">
-                {Math.round(playerVolume * 100)}%
-              </span>
+              <div className="flex items-center gap-1">
+                {[
+                  { label: 'Выкл', val: 0 },
+                  { label: '50%', val: 0.5 },
+                  { label: '85%', val: 0.85 },
+                  { label: '100%', val: 1 },
+                ].map((preset) => {
+                  const active = Math.abs(playerVolume - preset.val) < 0.03;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => handlePlayerVolumeChange(preset.val)}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                          : 'bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
+            <VolumeSlider
               value={playerVolume}
               onChange={handlePlayerVolumeChange}
-              aria-label="Громкость MP3-плеера"
-              className="w-full h-2 rounded-lg accent-[#FF5238] dark:accent-blue-500 cursor-pointer"
+              label="Громкость MP3-плеера"
             />
           </div>
 
