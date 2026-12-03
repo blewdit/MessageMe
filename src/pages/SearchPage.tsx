@@ -18,6 +18,7 @@ interface SearchPageProps {
   onOpenQuoteRepost: (post: Post) => void;
   onStartChat: (conversationId: string) => void;
   commentDelta?: { postId: string; delta: number; seq: number } | null;
+  repostDelta?: { postId: string; delta: number; seq: number } | null;
 }
 
 type SearchTab = 'all' | 'users' | 'posts';
@@ -29,6 +30,7 @@ export function SearchPage({
   onOpenQuoteRepost,
   onStartChat,
   commentDelta,
+  repostDelta,
 }: SearchPageProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -59,6 +61,17 @@ export function SearchPage({
       )
     );
   }, [commentDelta]);
+
+  useEffect(() => {
+    if (!repostDelta) return;
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === repostDelta.postId
+          ? { ...p, reposts_count: Math.max(0, p.reposts_count + repostDelta.delta) }
+          : p
+      )
+    );
+  }, [repostDelta]);
 
   useEffect(() => {
     if (!user) return;

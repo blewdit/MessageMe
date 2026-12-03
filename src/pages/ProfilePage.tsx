@@ -36,6 +36,7 @@ interface ProfilePageProps {
   onOpenQuoteRepost: (post: Post) => void;
   onStartChat: (conversationId: string) => void;
   commentDelta?: { postId: string; delta: number; seq: number } | null;
+  repostDelta?: { postId: string; delta: number; seq: number } | null;
 }
 
 export function ProfilePage({
@@ -47,6 +48,7 @@ export function ProfilePage({
   onOpenQuoteRepost,
   onStartChat,
   commentDelta,
+  repostDelta,
 }: ProfilePageProps) {
   const { user, profile: myProfile } = useAuth();
   const { showToast } = useToast();
@@ -122,6 +124,17 @@ export function ProfilePage({
       )
     );
   }, [commentDelta]);
+
+  useEffect(() => {
+    if (!repostDelta) return;
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === repostDelta.postId
+          ? { ...p, reposts_count: Math.max(0, p.reposts_count + repostDelta.delta) }
+          : p
+      )
+    );
+  }, [repostDelta]);
 
   const handleToggleFollow = async () => {
     if (!user || !profile || isOwnProfile || followBusy) return;
@@ -212,6 +225,8 @@ export function ProfilePage({
 
   const resolvedCover = resolveMediaUrl(profile.cover_url);
   const safeCoverUrl = isSafeHttpUrl(resolvedCover) ? resolvedCover : null;
+  const resolvedAvatar = resolveMediaUrl(profile.avatar_url);
+  const safeAvatarUrl = isSafeHttpUrl(resolvedAvatar) ? resolvedAvatar : null;
 
   return (
     <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
@@ -246,10 +261,10 @@ export function ProfilePage({
             <button
               type="button"
               onClick={() => {
-                if (isSafeHttpUrl(profile.avatar_url)) onOpenImage(profile.avatar_url);
+                if (safeAvatarUrl) onOpenImage(safeAvatarUrl);
               }}
               className={`rounded-full border-4 border-white dark:border-slate-900 shadow-md bg-white dark:bg-slate-900 ${
-                isSafeHttpUrl(profile.avatar_url) ? 'cursor-zoom-in' : 'cursor-default'
+                safeAvatarUrl ? 'cursor-zoom-in' : 'cursor-default'
               }`}
             >
               <Avatar

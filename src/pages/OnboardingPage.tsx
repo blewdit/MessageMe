@@ -60,6 +60,7 @@ export function OnboardingPage() {
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.blur();
     if (!file) return;
     const err = validateImageFile(file, 5);
     if (err) {

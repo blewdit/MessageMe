@@ -145,6 +145,8 @@ export function MessagesPage({
     }
   }, [initialConversationId, onClearInitialConversation]);
 
+  const prevScrollConvIdRef = useRef<string | null>(null);
+
   // Загрузка истории активного диалога и отметка прочтения
   useEffect(() => {
     if (!activeConvId || !userId) {
@@ -155,6 +157,7 @@ export function MessagesPage({
     let cancelled = false;
     setLoadingMessages(true);
     setReactionBarMessageId(null);
+    setFullReactionMessageId(null);
     fetchMessages(activeConvId)
       .then((list) => {
         if (cancelled) return;
@@ -183,10 +186,17 @@ export function MessagesPage({
     };
   }, [activeConvId, userId, onUnreadCountChange, showToast]);
 
-  // Прокрутка к последнему сообщению
+  // Прокрутка к последнему сообщению внутри контейнера чата
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, activeConvId]);
+    const el = scrollContainerRef.current;
+    if (!el || loadingMessages) return;
+    const isConvSwitch = prevScrollConvIdRef.current !== activeConvId;
+    prevScrollConvIdRef.current = activeConvId;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: isConvSwitch ? 'auto' : 'smooth',
+    });
+  }, [messages.length, activeConvId, loadingMessages]);
 
   // Realtime-подписка на сообщения и реакции
   useEffect(() => {
@@ -413,7 +423,7 @@ export function MessagesPage({
     const onWindowKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
       const active = document.activeElement;
-      if (active && active.tagName === 'TEXTAREA') return;
+      if (active && active !== document.body && active.tagName !== 'INPUT') return;
       if (newChatOpen) return;
       e.preventDefault();
       submitMessage();
@@ -952,17 +962,23 @@ export function MessagesPage({
                                       onClick={() => setReactionBarMessageId(null)}
                                     />
                                     <motion.div
-                                      initial={{ opacity: 0, scale: 0.82, y: 8 }}
+                                      initial={{ opacity: 0, scale: 0.82, y: idx < 2 ? -8 : 8 }}
                                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                                      exit={{ opacity: 0, scale: 0.84, y: 6 }}
+                                      exit={{ opacity: 0, scale: 0.84, y: idx < 2 ? -6 : 6 }}
                                       transition={{
                                         type: 'spring',
                                         stiffness: 420,
                                         damping: 26,
                                         mass: 0.8,
                                       }}
-                                      className={`absolute bottom-9 z-30 flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-neutral-200/90 dark:border-slate-700/80 shadow-xl ${
-                                        isMine ? 'right-0 origin-bottom-right' : 'left-0 origin-bottom-left'
+                                      className={`absolute ${idx < 2 ? 'top-9' : 'bottom-9'} z-30 flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-neutral-200/90 dark:border-slate-700/80 shadow-xl ${
+                                        isMine
+                                          ? idx < 2
+                                            ? 'right-0 origin-top-right'
+                                            : 'right-0 origin-bottom-right'
+                                          : idx < 2
+                                            ? 'left-0 origin-top-left'
+                                            : 'left-0 origin-bottom-left'
                                       }`}
                                     >
                                       {QUICK_REACTION_EMOJIS.map((em, i) => (
@@ -1008,7 +1024,7 @@ export function MessagesPage({
                                 onClose={() => setFullReactionMessageId(null)}
                                 onSelect={(em) => handleToggleReaction(msg, em, em === '❤️')}
                                 align={isMine ? 'right' : 'left'}
-                                placement="top"
+                                placement={idx < 2 ? 'bottom' : 'top'}
                                 layoutGroupId={`msg-react-tabs-${msg.id}`}
                               />
                             </div>

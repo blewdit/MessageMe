@@ -96,6 +96,7 @@ export function EditProfileModal({
     kind: 'avatar' | 'cover'
   ) => {
     const file = e.target.files?.[0];
+    e.target.blur();
     if (!file) return;
     const maxMb = kind === 'avatar' ? 5 : 8;
     const err = validateImageFile(file, maxMb);

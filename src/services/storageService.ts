@@ -5,6 +5,7 @@ export type StorageBucket = 'avatars' | 'covers' | 'post-images' | 'chat-images'
 
 const EXT_MAP: Record<string, string> = {
   'image/jpeg': 'jpg',
+  'image/pjpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
@@ -22,7 +23,14 @@ export async function uploadImage(
   }
 
   const supabase = requireSupabase();
-  const ext = EXT_MAP[file.type] || 'jpg';
+  const extFromName = file.name.split('.').pop()?.toLowerCase();
+  const ext =
+    EXT_MAP[file.type] ||
+    (extFromName && ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(extFromName)
+      ? extFromName === 'jpeg'
+        ? 'jpg'
+        : extFromName
+      : 'jpg');
   const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
   const path = `${userId}/${uniqueName}`;
 
@@ -30,7 +38,7 @@ export async function uploadImage(
     .from(bucket)
     .upload(path, file, {
       cacheControl: '3600',
-      contentType: file.type,
+      contentType: file.type || (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg'),
       upsert: false,
     });
 

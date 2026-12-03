@@ -24,6 +24,20 @@ function formatDuration(sec: number): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+const activeAudioElements = new Set<HTMLAudioElement>();
+
+function pauseOtherAudioPlayers(current: HTMLAudioElement) {
+  activeAudioElements.forEach((el) => {
+    if (el !== current && !el.paused) {
+      try {
+        el.pause();
+      } catch {
+        // ignore
+      }
+    }
+  });
+}
+
 export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -50,6 +64,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
     const audio = audioRef.current;
     if (!audio) return;
 
+    activeAudioElements.add(audio);
     audio.volume = toMediaElementVolume(getMediaVolume());
     (audio as HTMLAudioElement & { disableRemotePlayback?: boolean }).disableRemotePlayback = true;
 
@@ -60,7 +75,10 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
       setCurrentTime(0);
     };
     const onPause = () => setPlaying(false);
-    const onPlay = () => setPlaying(true);
+    const onPlay = () => {
+      pauseOtherAudioPlayers(audio);
+      setPlaying(true);
+    };
 
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('loadedmetadata', onLoadedMetadata);
@@ -69,6 +87,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
     audio.addEventListener('play', onPlay);
 
     return () => {
+      activeAudioElements.delete(audio);
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('ended', onEnded);
@@ -83,6 +102,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
+      pauseOtherAudioPlayers(audio);
       audio.volume = toMediaElementVolume(volume);
       audio.play().catch(() => {});
     } else {

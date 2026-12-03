@@ -3,6 +3,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
+  'image/pjpeg',
   'image/png',
   'image/webp',
   'image/gif',
@@ -11,7 +12,10 @@ export const ALLOWED_IMAGE_TYPES = new Set([
 export const ALLOWED_AUDIO_TYPES = new Set([
   'audio/mpeg',
   'audio/mp3',
+  'audio/mpeg3',
   'audio/x-mpeg',
+  'audio/x-mp3',
+  'audio/mpg',
 ]);
 
 export function validateEmail(email: string): string | null {
@@ -48,8 +52,12 @@ export function validateFullName(name: string): string | null {
   return null;
 }
 
+const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif)$/i;
+
 export function validateImageFile(file: File, maxSizeMb = 5): string | null {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+  const hasAllowedMime = ALLOWED_IMAGE_TYPES.has(file.type);
+  const hasAllowedExt = !file.type && IMAGE_EXT_REGEX.test(file.name);
+  if (!hasAllowedMime && !hasAllowedExt) {
     return 'Допустимы только изображения в форматах JPEG, PNG, WebP или GIF';
   }
   if (file.size > maxSizeMb * 1024 * 1024) {

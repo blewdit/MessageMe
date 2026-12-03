@@ -52,10 +52,13 @@ function MessageMeShell() {
     user,
     profile,
     loading,
+    profileLoading,
+    profileError,
     isPasswordRecovery,
     savedAccounts,
     startupChooserOpen,
     dismissStartupChooser,
+    refreshProfile,
     signOut,
   } = useAuth();
   const { showToast, showLiveNotification } = useToast();
@@ -70,6 +73,11 @@ function MessageMeShell() {
   const [commentsPost, setCommentsPost] = useState<Post | null>(null);
   const [repostTarget, setRepostTarget] = useState<Post | null>(null);
   const [commentDelta, setCommentDelta] = useState<{
+    postId: string;
+    delta: number;
+    seq: number;
+  } | null>(null);
+  const [repostDelta, setRepostDelta] = useState<{
     postId: string;
     delta: number;
     seq: number;
@@ -312,7 +320,7 @@ function MessageMeShell() {
     return <SupabaseSetupView />;
   }
 
-  if (loading) {
+  if (loading || (user && !isPasswordRecovery && profileLoading && !profile)) {
     return (
       <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex items-center justify-center gap-3 text-neutral-600 dark:text-slate-300">
         <Loader2 className="w-6 h-6 animate-spin text-[#FF5238] dark:text-blue-400" />
@@ -323,6 +331,37 @@ function MessageMeShell() {
 
   if (!user || isPasswordRecovery) {
     return <AuthPage />;
+  }
+
+  if (!profile && profileError) {
+    return (
+      <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-neutral-200 dark:border-slate-800 p-7 text-center shadow-sm space-y-4">
+          <h1 className="text-lg font-extrabold text-[#141416] dark:text-slate-100">
+            Не удалось загрузить профиль
+          </h1>
+          <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed">
+            {profileError}
+          </p>
+          <div className="flex items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => void refreshProfile()}
+              className="h-10 px-4 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer hover:opacity-95"
+            >
+              Повторить
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut({ forgetAccount: false })}
+              className="h-10 px-4 rounded-xl bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-200 text-xs font-semibold cursor-pointer hover:opacity-90"
+            >
+              Выйти
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!profile || !profile.onboarding_completed) {
@@ -404,6 +443,7 @@ function MessageMeShell() {
                   onOpenQuoteRepost={setRepostTarget}
                   onStartChat={handleStartChat}
                   commentDelta={commentDelta}
+                  repostDelta={repostDelta}
                 />
               )}
 
@@ -428,6 +468,7 @@ function MessageMeShell() {
                   onOpenQuoteRepost={setRepostTarget}
                   onStartChat={handleStartChat}
                   commentDelta={commentDelta}
+                  repostDelta={repostDelta}
                 />
               )}
 
@@ -479,6 +520,9 @@ function MessageMeShell() {
         onClose={() => setRepostTarget(null)}
         onCreated={(repost) => {
           setExternalCreatedPost(repost);
+          if (repost.repost_of_id) {
+            setRepostDelta({ postId: repost.repost_of_id, delta: 1, seq: Date.now() });
+          }
         }}
       />
 

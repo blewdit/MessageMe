@@ -24,12 +24,15 @@ import {
   setAskAccountOnStart as persistAskOnStart,
   upsertSavedAccount,
 } from '../utils/accountsVault';
+import { translateError } from '../utils/errors';
 
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
   loading: boolean;
+  profileLoading: boolean;
+  profileError: string | null;
   isPasswordRecovery: boolean;
   rememberMe: boolean;
   savedAccounts: SavedAccount[];
@@ -50,10 +53,32 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function isInvalidSessionError(err: unknown): boolean {
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : String(err ?? '');
+  const msg = raw.toLowerCase();
+  return (
+    msg.includes('invalid refresh token') ||
+    msg.includes('refresh_token') ||
+    msg.includes('invalid_grant') ||
+    msg.includes('token is expired') ||
+    msg.includes('jwt expired') ||
+    msg.includes('session_not_found') ||
+    msg.includes('user not found') ||
+    msg.includes('already used')
+  );
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   const [rememberMe, setRememberMeState] = useState<boolean>(() => getRememberMePreference());
@@ -68,7 +93,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     null
   );
   const loadedUserIdRef = useRef<string | null>(null);
+  const profileRef = useRef<Profile | null>(null);
+  profileRef.current = profile;
   const startupCheckedRef = useRef(false);
+  const initCompletedRef = useRef(false);
 
   const syncAccountToVault = useCallback(
     (activeSession: Session | null, activeProfile: Profile | null, shouldRemember: boolean) => {
@@ -76,12 +104,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const email = activeSession.user.email || '';
       if (!email) return;
 
+      const resolvedProfile =
+        activeProfile ??
+        (profileRef.current?.id === activeSession.user.id ? profileRef.current : null);
+
       const updated = upsertSavedAccount({
         userId: activeSession.user.id,
         email,
-        fullName: activeProfile?.full_name || email.split('@')[0] || 'Пользователь',
-        username: activeProfile?.username || null,
-        avatarUrl: activeProfile?.avatar_url || null,
+        fullName: resolvedProfile?.full_name || email.split('@')[0] || 'Пользователь',
+        username: resolvedProfile?.username || null,
+        avatarUrl: resolvedProfile?.avatar_url || null,
         accessToken: activeSession.access_token,
         refreshToken: activeSession.refresh_token,
         savedAt: Date.now(),
@@ -99,12 +131,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return inflightProfileRef.current.promise;
       }
 
+      setProfileLoading(true);
+      setProfileError(null);
+
       const task = (async (): Promise<Profile | null> => {
         try {
           const existing = await fetchProfileById(userId);
           if (existing) {
             loadedUserIdRef.current = userId;
             setProfile(existing);
+            setProfileError(null);
             return existing;
           }
 
@@ -115,17 +151,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .single();
 
           if (error) {
-            console.error('Ошибка инициализации профиля:', error);
-            return null;
+            throw error;
           }
           const created = inserted as Profile;
           loadedUserIdRef.current = userId;
           setProfile(created);
+          setProfileError(null);
           return created;
         } catch (err) {
           console.error('Ошибка загрузки профиля:', err);
+          setProfileError(translateError(err));
           return null;
         } finally {
+          setProfileLoading(false);
           if (inflightProfileRef.current?.userId === userId) {
             inflightProfileRef.current = null;
           }
@@ -174,6 +212,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         console.error('Ошибка проверки сессии:', err);
       } finally {
+        initCompletedRef.current = true;
         if (mounted) setLoading(false);
       }
     };
@@ -185,6 +224,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = client.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
 
+      // Начальную сессию уже обрабатывает init(), избегаем двойных параллельных запросов на старте
+      if (event === 'INITIAL_SESSION' && !initCompletedRef.current) {
+        return;
+      }
+
       setSession(nextSession);
 
       if (event === 'PASSWORD_RECOVERY') {
@@ -193,10 +237,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (nextSession?.user) {
         const uid = nextSession.user.id;
-        // На TOKEN_REFRESHED не перезапрашиваем профиль заново, только обновляем токен в хранилище
+        // На TOKEN_REFRESHED не перезапрашиваем профиль и сохраняем текущие метаданные аккаунта
         if (event === 'TOKEN_REFRESHED' && loadedUserIdRef.current === uid) {
-          syncAccountToVault(nextSession, null, getRememberMePreference());
+          syncAccountToVault(nextSession, profileRef.current, getRememberMePreference());
           return;
+        }
+
+        if (loadedUserIdRef.current !== uid) {
+          setProfile(null);
+          setProfileLoading(true);
         }
 
         loadOrCreateProfile(uid).then((loaded) => {
@@ -207,6 +256,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         loadedUserIdRef.current = null;
         setProfile(null);
+        setProfileError(null);
+        setProfileLoading(false);
       }
     });
 
@@ -256,7 +307,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (account: SavedAccount): Promise<{ ok: boolean; error?: string }> => {
       if (!supabase) return { ok: false, error: 'База данных не настроена' };
 
-      // Сохраняем текущую активную сессию перед переключением
       if (session?.user && getRememberMePreference()) {
         syncAccountToVault(session, profile, true);
       }
@@ -268,10 +318,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         if (error || !data.session) {
-          throw error || new Error('Сессия истекла');
+          throw error || new Error('Invalid refresh token');
         }
 
-        // После переключения включаем "Запомнить меня", чтобы оба твинка оставались в быстром доступе
         setRememberMeState(true);
         setRememberMePreference(true);
 
@@ -281,19 +330,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         markTabAccountChosen();
         setStartupChooserOpen(false);
         return { ok: true };
-      } catch {
-        // Если токен истёк — переходим на вход с предзаполненным email
-        setPendingLoginEmail(account.email);
-        const next = removeSavedAccount(account.userId);
-        setSavedAccounts(next);
-        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        loadedUserIdRef.current = null;
-        setSession(null);
-        setProfile(null);
-        setStartupChooserOpen(false);
+      } catch (err) {
+        if (isInvalidSessionError(err)) {
+          setPendingLoginEmail(account.email);
+          const next = removeSavedAccount(account.userId);
+          setSavedAccounts(next);
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+          loadedUserIdRef.current = null;
+          setSession(null);
+          setProfile(null);
+          setStartupChooserOpen(false);
+          return {
+            ok: false,
+            error: `Сессия аккаунта ${account.email} истекла. Введите пароль для повторного входа.`,
+          };
+        }
         return {
           ok: false,
-          error: `Сессия аккаунта ${account.email} истекла. Введите пароль для повторного входа.`,
+          error: translateError(err),
         };
       }
     },
@@ -322,6 +376,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loadedUserIdRef.current = null;
       setSession(null);
       setProfile(null);
+      setProfileError(null);
+      setProfileLoading(false);
       setIsPasswordRecovery(false);
       setStartupChooserOpen(false);
     },
@@ -343,6 +399,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: session?.user ?? null,
         profile,
         loading,
+        profileLoading,
+        profileError,
         isPasswordRecovery,
         rememberMe,
         savedAccounts,

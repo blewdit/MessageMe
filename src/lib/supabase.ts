@@ -33,17 +33,21 @@ export const isSupabaseConfigured = Boolean(
 
 const REMEMBER_ME_KEY = 'messageme_remember_me';
 const memoryStorage = new Map<string, string>();
+let inMemoryRememberMe = true;
 
 export function getRememberMePreference(): boolean {
   try {
     const val = window.localStorage.getItem(REMEMBER_ME_KEY);
-    return val === null ? true : val === 'true';
+    if (val === null) return inMemoryRememberMe;
+    inMemoryRememberMe = val === 'true';
+    return inMemoryRememberMe;
   } catch {
-    return true;
+    return inMemoryRememberMe;
   }
 }
 
 export function setRememberMePreference(remember: boolean): void {
+  inMemoryRememberMe = remember;
   try {
     window.localStorage.setItem(REMEMBER_ME_KEY, String(remember));
     if (!remember) {
@@ -53,7 +57,12 @@ export function setRememberMePreference(remember: boolean): void {
         if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
           const val = window.localStorage.getItem(key);
           if (val !== null) {
-            window.sessionStorage.setItem(key, val);
+            memoryStorage.set(key, val);
+            try {
+              window.sessionStorage.setItem(key, val);
+            } catch {
+              // ignore
+            }
           }
           window.localStorage.removeItem(key);
         }
@@ -111,6 +120,50 @@ const safeAuthStorage = {
   },
 };
 
+/**
+ * Внутривкладочный Promise-мьютекс для Supabase Auth.
+ * Исключает дедлоки navigator.locks в Microsoft Edge и Яндекс Браузере,
+ * и одновременно предотвращает параллельную отправку одного и того же
+ * одноразового refresh_token (из-за чего Supabase сбрасывает сессию и выкидывает из аккаунта).
+ */
+const authLockQueues = new Map<string, Promise<void>>();
+
+async function inTabAuthLock<R>(
+  name: string,
+  acquireTimeout: number,
+  fn: () => Promise<R>
+): Promise<R> {
+  const prev = authLockQueues.get(name) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(
+    () => current,
+    () => current
+  );
+  authLockQueues.set(name, tail);
+
+  try {
+    if (acquireTimeout > 0) {
+      await Promise.race([
+        prev.catch(() => {}),
+        new Promise<void>((resolve) =>
+          window.setTimeout(resolve, Math.min(acquireTimeout, 8000))
+        ),
+      ]);
+    } else {
+      await prev.catch(() => {});
+    }
+    return await fn();
+  } finally {
+    release();
+    if (authLockQueues.get(name) === tail) {
+      authLockQueues.delete(name);
+    }
+  }
+}
+
 function shouldUseVercelProxy(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname;
@@ -123,7 +176,7 @@ function shouldUseVercelProxy(): boolean {
 async function fetchWithTimeout(
   url: RequestInfo | URL,
   init?: RequestInit,
-  timeoutMs = 15000
+  timeoutMs = 12000
 ): Promise<Response> {
   if (typeof AbortController === 'undefined') {
     return fetch(url, init);
@@ -151,6 +204,37 @@ async function fetchWithTimeout(
   }
 }
 
+async function extractReusableInit(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<RequestInit | undefined> {
+  if (!(input instanceof Request)) {
+    return init;
+  }
+  const headers = new Headers(input.headers);
+  if (init?.headers) {
+    new Headers(init.headers).forEach((v, k) => headers.set(k, v));
+  }
+  let body: BodyInit | null | undefined = init?.body;
+  if (body === undefined && input.method !== 'GET' && input.method !== 'HEAD') {
+    try {
+      body = await input.clone().arrayBuffer();
+    } catch {
+      body = undefined;
+    }
+  }
+  return {
+    method: init?.method ?? input.method,
+    headers,
+    body,
+    credentials: init?.credentials ?? input.credentials,
+    cache: init?.cache ?? input.cache,
+    redirect: init?.redirect ?? input.redirect,
+    referrerPolicy: init?.referrerPolicy ?? input.referrerPolicy,
+    signal: init?.signal ?? input.signal,
+  };
+}
+
 const proxiedFetch: typeof fetch = async (input, init) => {
   if (!shouldUseVercelProxy()) {
     return fetchWithTimeout(input, init);
@@ -168,22 +252,26 @@ const proxiedFetch: typeof fetch = async (input, init) => {
   }
 
   const proxiedUrl = `${window.location.origin}/supabase${originalUrl.slice(supabaseUrl.length)}`;
-
-  // Клонируем Request ДО чтения body, чтобы fallback в catch не упал в Edge с "body already used"
-  const backupInput = input instanceof Request ? input.clone() : input;
+  const reusableInit = await extractReusableInit(input, init);
 
   try {
-    const reqTarget =
-      input instanceof Request ? new Request(proxiedUrl, input) : proxiedUrl;
-    const res = await fetchWithTimeout(reqTarget, init);
-
+    const res = await fetchWithTimeout(proxiedUrl, reusableInit, 9000);
     const contentType = res.headers.get('content-type') || '';
-    if (res.status === 404 && contentType.includes('text/html')) {
-      return fetchWithTimeout(backupInput, init);
+    // Если прокси вернул HTML (SPA fallback / заглушку) или ошибку шлюза — переключаемся на прямой URL
+    if (
+      contentType.includes('text/html') ||
+      res.status === 502 ||
+      res.status === 503 ||
+      res.status === 504
+    ) {
+      return fetchWithTimeout(originalUrl, reusableInit, 12000);
     }
     return res;
-  } catch {
-    return fetchWithTimeout(backupInput, init);
+  } catch (err) {
+    if (reusableInit?.signal?.aborted) {
+      throw err;
+    }
+    return fetchWithTimeout(originalUrl, reusableInit, 12000);
   }
 };
 
@@ -202,9 +290,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         autoRefreshToken: true,
         detectSessionInUrl: true,
         storage: safeAuthStorage,
-        // Отключаем navigator.locks чтобы избежать дедлоков и ребутов в Microsoft Edge / Яндекс Браузере
-        lock: async <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> =>
-          await fn(),
+        lock: inTabAuthLock,
       },
       global: {
         fetch: proxiedFetch,
