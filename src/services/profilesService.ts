@@ -111,6 +111,40 @@ export async function updateNotificationPreferences(
   return data as Profile;
 }
 
+export async function updateLastSeenVisibility(
+  userId: string,
+  showLastSeen: boolean
+): Promise<Profile> {
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ show_last_seen: showLastSeen })
+    .eq('id', userId)
+    .select('*')
+    .single();
+
+  if (error) throw error;
+  return data as Profile;
+}
+
+let presenceColumnUnavailable = false;
+
+export async function touchUserPresence(userId: string): Promise<void> {
+  if (presenceColumnUnavailable) return;
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('profiles')
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq('id', userId);
+
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (error.code === '42703' || msg.includes('last_seen_at') || msg.includes('column')) {
+      presenceColumnUnavailable = true;
+    }
+  }
+}
+
 export async function fetchSuggestedProfiles(
   currentUserId: string,
   limit = 5

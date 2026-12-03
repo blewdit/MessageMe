@@ -23,7 +23,7 @@ import { PostComposer } from '../components/PostComposer';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { FollowListModal } from '../components/FollowListModal';
 import { PostSkeleton, ProfileSkeleton } from '../components/Skeletons';
-import { formatJoinedDate } from '../utils/formatters';
+import { formatJoinedDate, formatPresenceStatus } from '../utils/formatters';
 import { translateError } from '../utils/errors';
 import { isSafeHttpUrl } from '../utils/validators';
 
@@ -342,6 +342,34 @@ export function ProfilePage({
             )}
 
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-neutral-500 dark:text-slate-400">
+              {(() => {
+                const presence = isOwnProfile
+                  ? profile.show_last_seen === false
+                    ? { text: 'время визита скрыто', isOnline: false }
+                    : { text: 'в сети', isOnline: true }
+                  : formatPresenceStatus(profile.last_seen_at, profile.show_last_seen);
+                return (
+                  <div className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        presence.isOnline
+                          ? 'bg-emerald-500'
+                          : 'bg-neutral-300 dark:bg-slate-600'
+                      }`}
+                    />
+                    <span
+                      className={
+                        presence.isOnline
+                          ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                          : 'text-neutral-500 dark:text-slate-400'
+                      }
+                    >
+                      {presence.text}
+                    </span>
+                  </div>
+                );
+              })()}
+
               <div className="inline-flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-neutral-400 dark:text-slate-500" />
                 <span>На платформе с {formatJoinedDate(profile.created_at)}</span>

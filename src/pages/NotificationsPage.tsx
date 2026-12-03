@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Bell,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { supabase } from '../lib/supabase';
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -19,8 +20,8 @@ import {
 } from '../services/notificationsService';
 import type { AppNotification } from '../types';
 import { Avatar } from '../components/Avatar';
-import { formatRelativeTime } from '../utils/formatters';
 import { translateError } from '../utils/errors';
+import { formatRelativeTime } from '../utils/formatters';
 
 interface NotificationsPageProps {
   onUnreadCountChange: (count: number) => void;
@@ -28,6 +29,8 @@ interface NotificationsPageProps {
   onOpenPostById: (postId: string) => void;
   onOpenConversation: (conversationId: string) => void;
 }
+
+type NotifFilter = 'all' | 'unread' | 'messages' | 'activity';
 
 export function NotificationsPage({
   onUnreadCountChange,
@@ -41,6 +44,7 @@ export function NotificationsPage({
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
+  const [filter, setFilter] = useState<NotifFilter>('all');
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -59,6 +63,31 @@ export function NotificationsPage({
   useEffect(() => {
     load();
   }, [load]);
+
+  // Живое обновление списка при новых событиях
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !user) return;
+    const channel = client
+      .channel(`notif-page-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          load();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      client.removeChannel(channel);
+    };
+  }, [user, load]);
 
   const handleMarkAll = async () => {
     if (!user || markingAll) return;
@@ -100,14 +129,27 @@ export function NotificationsPage({
 
   const unreadCount = items.filter((n) => !n.is_read).length;
 
+  const filteredItems = useMemo(() => {
+    switch (filter) {
+      case 'unread':
+        return items.filter((n) => !n.is_read);
+      case 'messages':
+        return items.filter((n) => n.type === 'message');
+      case 'activity':
+        return items.filter((n) => n.type !== 'message');
+      default:
+        return items;
+    }
+  }, [items, filter]);
+
   return (
-    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
+    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">
             Уведомления
           </h1>
-          <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
+          <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5 tabular-nums">
             {unreadCount > 0
               ? `Непрочитанных событий: ${unreadCount}`
               : 'Все события прочитаны'}
@@ -131,18 +173,53 @@ export function NotificationsPage({
         )}
       </div>
 
+      {/* Фильтры уведомлений */}
+      <div className="flex items-center gap-1.5 overflow-x-auto thin-scrollbar pb-1">
+        {(
+          [
+            { id: 'all', label: 'Все' },
+            { id: 'unread', label: unreadCount > 0 ? `Новые · ${unreadCount}` : 'Новые' },
+            { id: 'messages', label: 'Сообщения' },
+            { id: 'activity', label: 'Реакции и подписки' },
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`relative h-9 px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                active
+                  ? 'text-white'
+                  : 'bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="notif-filter-active"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-[#FF5238] dark:bg-blue-600 shadow-xs"
+                />
+              )}
+              <span className="relative z-10 tabular-nums">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {loading ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-8 flex items-center justify-center gap-2 text-sm text-neutral-400 dark:text-slate-500">
           <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Загрузка уведомлений...</span>
         </div>
-      ) : items.length === 0 ? (
+      ) : filteredItems.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-12 text-center">
           <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
             <Bell className="w-6 h-6" />
           </div>
           <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
-            Уведомлений пока нет
+            {filter === 'all' ? 'Уведомлений пока нет' : 'В этом разделе пусто'}
           </h2>
           <p className="mt-1 text-sm text-neutral-500 dark:text-slate-400">
             Здесь появятся новые подписчики, лайки, репосты, комментарии и личные сообщения.
@@ -150,7 +227,7 @@ export function NotificationsPage({
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
-          {items.map((item, idx) => {
+          {filteredItems.map((item, idx) => {
             const Icon =
               item.type === 'follow'
                 ? UserPlus
@@ -175,14 +252,14 @@ export function NotificationsPage({
 
             const badgeColors =
               item.type === 'follow'
-                ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-700/60'
+                ? 'bg-emerald-500 text-white border-white dark:border-slate-900'
                 : item.type === 'like'
-                  ? 'bg-rose-50 dark:bg-rose-950/80 text-[#FF5238] dark:text-rose-400 border-rose-200/80 dark:border-rose-700/60'
+                  ? 'bg-rose-500 text-white border-white dark:border-slate-900'
                   : item.type === 'comment'
-                    ? 'bg-amber-50 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-700/60'
+                    ? 'bg-amber-500 text-white border-white dark:border-slate-900'
                     : item.type === 'repost'
-                      ? 'bg-violet-50 dark:bg-violet-950/80 text-violet-600 dark:text-violet-400 border-violet-200/80 dark:border-violet-700/60'
-                      : 'bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 border-blue-200/80 dark:border-blue-700/60';
+                      ? 'bg-violet-500 text-white border-white dark:border-slate-900'
+                      : 'bg-[#FF5238] dark:bg-blue-600 text-white border-white dark:border-slate-900';
 
             return (
               <motion.button
@@ -190,7 +267,7 @@ export function NotificationsPage({
                 initial={{ opacity: 0, x: -10, y: 4 }}
                 animate={{ opacity: 1, x: 0, y: 0 }}
                 transition={{
-                  delay: Math.min(idx * 0.025, 0.25),
+                  delay: Math.min(idx * 0.02, 0.2),
                   type: 'spring',
                   stiffness: 400,
                   damping: 30,
@@ -205,9 +282,6 @@ export function NotificationsPage({
                     : 'bg-[#FFF2EF]/50 hover:bg-[#FFF2EF]/80 dark:bg-blue-950/40 dark:hover:bg-blue-950/60'
                 }`}
               >
-                {!item.is_read && (
-                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FF5238] dark:bg-blue-500" />
-                )}
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative shrink-0">
                     <Avatar
@@ -217,9 +291,9 @@ export function NotificationsPage({
                       size="md"
                     />
                     <span
-                      className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border flex items-center justify-center shadow-2xs ${badgeColors}`}
+                      className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 flex items-center justify-center shadow-xs ${badgeColors}`}
                     >
-                      <Icon className="w-3 h-3" />
+                      <Icon className="w-2.5 h-2.5" />
                     </span>
                   </div>
 
@@ -228,17 +302,21 @@ export function NotificationsPage({
                       <span className="font-bold">{item.actor?.full_name || 'Пользователь'}</span>{' '}
                       <span className="text-neutral-600 dark:text-slate-300">{actionLabel}</span>
                     </p>
-                    <p className="text-xs text-neutral-400 dark:text-slate-500 mt-0.5">
+                    <p className="text-xs text-neutral-400 dark:text-slate-500 mt-0.5 tabular-nums">
                       {formatRelativeTime(item.created_at)}
+                      {!item.is_read && (
+                        <>
+                          <span className="mx-1.5" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="font-semibold text-[#FF5238] dark:text-blue-400">
+                            Непрочитано
+                          </span>
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
-
-                {!item.is_read && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#FF5238]/10 dark:bg-blue-500/20 text-[11px] font-semibold text-[#FF5238] dark:text-blue-300 shrink-0">
-                    Новое
-                  </span>
-                )}
               </motion.button>
             );
           })}

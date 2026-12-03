@@ -19,6 +19,9 @@ export function translateError(error: unknown, fallback = 'Произошла о
 
   if (code === '23505' || lower.includes('duplicate key') || lower.includes('already exists')) {
     if (lower.includes('username')) return 'Это имя пользователя уже занято';
+    if (lower.includes('handle') || lower.includes('idx_channels_handle')) {
+      return 'Канал с таким адресом уже существует';
+    }
     return 'Такая запись уже существует';
   }
 

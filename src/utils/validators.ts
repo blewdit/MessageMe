@@ -87,3 +87,26 @@ export function isSafeHttpUrl(url?: string | null): url is string {
     return false;
   }
 }
+
+const CHANNEL_HANDLE_REGEX = /^[a-zA-Z0-9_]{3,30}$/;
+
+export function normalizeChannelHandle(handle: string): string {
+  return handle.trim().replace(/^@+/, '').toLowerCase();
+}
+
+export function validateChannelTitle(title: string): string | null {
+  const trimmed = title.trim();
+  if (!trimmed) return 'Введите название канала';
+  if (trimmed.length < 2) return 'Название канала должно содержать минимум 2 символа';
+  if (trimmed.length > 80) return 'Название канала не должно превышать 80 символов';
+  return null;
+}
+
+export function validateChannelHandle(handle: string): string | null {
+  const normalized = normalizeChannelHandle(handle);
+  if (!normalized) return 'Укажите короткий адрес канала';
+  if (!CHANNEL_HANDLE_REGEX.test(normalized)) {
+    return 'Адрес канала: 3–30 символов, только латинские буквы, цифры и _';
+  }
+  return null;
+}

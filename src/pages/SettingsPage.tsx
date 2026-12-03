@@ -20,7 +20,10 @@ import { requireSupabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
-import { updateNotificationPreferences } from '../services/profilesService';
+import {
+  updateLastSeenVisibility,
+  updateNotificationPreferences,
+} from '../services/profilesService';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { VolumeSlider } from '../components/VolumeSlider';
@@ -54,7 +57,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
     signOut,
   } = useAuth();
   const { theme, setTheme } = useTheme();
-  const { showToast } = useToast();
+  const { showToast, showLiveNotification } = useToast();
 
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -352,11 +355,23 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
           <motion.button
             whileTap={{ scale: 0.95 }}
             type="button"
-            onClick={() => playNotificationSound(true, notifVolume)}
+            onClick={() => {
+              playNotificationSound(true, notifVolume);
+              showLiveNotification({
+                id: `test-banner-${Date.now()}`,
+                type: 'message',
+                actorId: user.id,
+                actorName: profile.full_name,
+                actorAvatar: profile.avatar_url,
+                actorUsername: profile.username,
+                title: profile.full_name || 'MessageMe',
+                body: 'Так выглядят живые визуальные уведомления о сообщениях и событиях!',
+              });
+            }}
             className="h-8 px-3 rounded-lg bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Volume2 className="w-3.5 h-3.5" />
-            <span>Проверить звук</span>
+            <span>Тест уведомления</span>
           </motion.button>
         </div>
 
@@ -506,6 +521,52 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
               </div>
             );
           })}
+
+          <div className="py-3 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                Видимость статуса «в сети»
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                Показывать другим, когда вы онлайн и во сколько были в сети
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={profile.show_last_seen !== false}
+              onClick={async () => {
+                if (savingPrefs) return;
+                const nextVal = profile.show_last_seen === false;
+                setProfileState({ ...profile, show_last_seen: nextVal });
+                setSavingPrefs(true);
+                try {
+                  const updated = await updateLastSeenVisibility(user.id, nextVal);
+                  setProfileState(updated);
+                  showToast(
+                    nextVal ? 'Время визита видно всем' : 'Время визита скрыто («был(а) недавно»)',
+                    'info'
+                  );
+                } catch (err) {
+                  setProfileState(profile);
+                  showToast(translateError(err), 'error');
+                } finally {
+                  setSavingPrefs(false);
+                }
+              }}
+              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
+                profile.show_last_seen !== false
+                  ? 'bg-[#FF5238] dark:bg-blue-600'
+                  : 'bg-neutral-300 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                  profile.show_last_seen !== false ? 'translate-x-5.5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </section>
 

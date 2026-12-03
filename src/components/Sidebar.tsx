@@ -4,6 +4,7 @@ import {
   Bell,
   Home,
   LogOut,
+  Megaphone,
   MessageCircle,
   Moon,
   PenSquare,
@@ -53,6 +54,7 @@ export function Sidebar({
   }> = [
     { id: 'feed', label: 'Главная', icon: Home },
     { id: 'messages', label: 'Сообщения', icon: MessageCircle, badge: unreadMessages },
+    { id: 'channels', label: 'Каналы', icon: Megaphone },
     { id: 'search', label: 'Поиск', icon: Search },
     { id: 'notifications', label: 'Уведомления', icon: Bell, badge: unreadNotifications },
     { id: 'profile', label: 'Мой профиль', icon: User },

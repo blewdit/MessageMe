@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   Home,
+  Megaphone,
   MessageCircle,
   Moon,
   PenSquare,
@@ -28,12 +29,14 @@ interface MobileNavProps {
 export function MobileTopBar({
   isAdmin,
   savedAccountsCount,
+  unreadNotifications,
   onNavigate,
   onOpenComposer,
   onOpenAccountSwitcher,
 }: {
   isAdmin: boolean;
   savedAccountsCount: number;
+  unreadNotifications: number;
   onNavigate: (route: AppRoute) => void;
   onOpenComposer: () => void;
   onOpenAccountSwitcher: () => void;
@@ -41,25 +44,40 @@ export function MobileTopBar({
   const { isDark, toggleTheme } = useTheme();
 
   return (
-    <header className="md:hidden sticky top-0 z-30 h-12 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-neutral-200/80 dark:border-slate-800 px-3.5 flex items-center justify-between">
+    <header className="md:hidden sticky top-0 z-30 h-12 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-neutral-200/80 dark:border-slate-800 px-3 flex items-center justify-between gap-1">
       <button
         type="button"
         onClick={() => onNavigate('feed')}
-        className="cursor-pointer min-h-[40px] flex items-center"
+        className="cursor-pointer min-h-[40px] flex items-center shrink-0"
       >
         <BrandLogo size="sm" />
       </button>
 
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-center gap-0.5 shrink-0">
         <motion.button
           whileTap={{ scale: 0.94 }}
           type="button"
           onClick={onOpenComposer}
           aria-label="Создать запись"
-          className="h-9 px-3 mr-1 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="h-9 px-2.5 mr-0.5 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
         >
           <PenSquare className="w-3.5 h-3.5" />
-          <span>Пост</span>
+          <span className="hidden min-[400px]:inline">Пост</span>
+        </motion.button>
+
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          type="button"
+          onClick={() => onNavigate('notifications')}
+          aria-label="Уведомления"
+          className="relative w-9 h-9 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+        >
+          <Bell className="w-4 h-4" />
+          {unreadNotifications > 0 && (
+            <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-[#FF5238] dark:bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+              {unreadNotifications > 9 ? '9+' : unreadNotifications}
+            </span>
+          )}
         </motion.button>
 
         <SoundMixerButton placement="topbar" />
@@ -69,7 +87,7 @@ export function MobileTopBar({
           type="button"
           onClick={onOpenAccountSwitcher}
           aria-label="Аккаунты и твинки"
-          className="relative w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+          className="relative w-9 h-9 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
         >
           <Users className="w-4 h-4" />
           {savedAccountsCount > 1 && (
@@ -83,7 +101,7 @@ export function MobileTopBar({
             type="button"
             onClick={() => onNavigate('admin')}
             aria-label="Админ-панель"
-            className="w-10 h-10 rounded-xl text-[#FF5238] dark:text-blue-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-xl text-[#FF5238] dark:text-blue-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
           >
             <Shield className="w-4 h-4" />
           </motion.button>
@@ -94,7 +112,7 @@ export function MobileTopBar({
           type="button"
           onClick={toggleTheme}
           aria-label="Переключить тему"
-          className="w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
         >
           {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </motion.button>
@@ -104,7 +122,7 @@ export function MobileTopBar({
           type="button"
           onClick={() => onNavigate('settings')}
           aria-label="Настройки"
-          className="w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
         >
           <Settings className="w-4 h-4" />
         </motion.button>
@@ -115,7 +133,6 @@ export function MobileTopBar({
 
 export function MobileBottomNav({
   currentRoute,
-  unreadNotifications,
   unreadMessages,
   onNavigate,
 }: MobileNavProps) {
@@ -126,9 +143,9 @@ export function MobileBottomNav({
     badge?: number;
   }> = [
     { id: 'feed', label: 'Лента', icon: Home },
-    { id: 'search', label: 'Поиск', icon: Search },
+    { id: 'channels', label: 'Каналы', icon: Megaphone },
     { id: 'messages', label: 'Чаты', icon: MessageCircle, badge: unreadMessages },
-    { id: 'notifications', label: 'События', icon: Bell, badge: unreadNotifications },
+    { id: 'search', label: 'Поиск', icon: Search },
     { id: 'profile', label: 'Профиль', icon: User },
   ];
 

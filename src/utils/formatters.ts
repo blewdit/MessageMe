@@ -61,3 +61,50 @@ export function getInitials(name?: string | null, username?: string | null): str
   }
   return source.slice(0, 2).toUpperCase();
 }
+
+export function formatPresenceStatus(
+  lastSeenAt?: string | null,
+  showLastSeen = true
+): { text: string; isOnline: boolean } {
+  if (showLastSeen === false) {
+    return { text: 'был(а) недавно', isOnline: false };
+  }
+  if (!lastSeenAt) {
+    return { text: 'не в сети', isOnline: false };
+  }
+
+  const date = new Date(lastSeenAt);
+  if (Number.isNaN(date.getTime())) {
+    return { text: 'не в сети', isOnline: false };
+  }
+
+  const diffMs = Date.now() - date.getTime();
+  if (diffMs < 90_000) {
+    return { text: 'в сети', isOnline: true };
+  }
+
+  const diffMin = Math.floor(diffMs / 60_000);
+  if (diffMin < 60) {
+    return { text: `был(а) в сети ${diffMin} мин назад`, isOnline: false };
+  }
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const seenDayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const dayDiff = Math.round((todayStart - seenDayStart) / 86_400_000);
+  const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+  if (dayDiff === 0) {
+    return { text: `был(а) в сети сегодня в ${timeStr}`, isOnline: false };
+  }
+  if (dayDiff === 1) {
+    return { text: `был(а) в сети вчера в ${timeStr}`, isOnline: false };
+  }
+
+  const dateStr = date.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+    year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
+  });
+  return { text: `был(а) в сети ${dateStr} в ${timeStr}`, isOnline: false };
+}

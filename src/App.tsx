@@ -5,10 +5,13 @@ import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider, useToast } from './contexts/ToastContext';
-import { fetchUnreadNotificationsCount } from './services/notificationsService';
+import {
+  fetchNotifications,
+  fetchUnreadNotificationsCount,
+} from './services/notificationsService';
 import { fetchConversations } from './services/chatService';
 import { fetchPostById } from './services/postsService';
-import { fetchProfileById } from './services/profilesService';
+import { fetchProfileById, touchUserPresence } from './services/profilesService';
 import type { AppRoute, NotificationType, Post } from './types';
 import { SupabaseSetupView } from './components/SupabaseSetupView';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -24,6 +27,7 @@ import { AuthPage } from './pages/AuthPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { FeedPage } from './pages/FeedPage';
 import { MessagesPage } from './pages/MessagesPage';
+import { ChannelsPage } from './pages/ChannelsPage';
 import { SearchPage } from './pages/SearchPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -66,6 +70,7 @@ function MessageMeShell() {
   const [route, setRoute] = useState<AppRoute>('feed');
   const [viewedProfileId, setViewedProfileId] = useState<string | null>(null);
   const [initialChatId, setInitialChatId] = useState<string | null>(null);
+  const [initialChannelHandle, setInitialChannelHandle] = useState<string | null>(null);
 
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -92,25 +97,9 @@ function MessageMeShell() {
   routeRef.current = route;
   const activeConversationIdRef = useRef<string | null>(null);
   const realtimeSubscribedRef = useRef(false);
-
-  const syncUnreadCounts = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const [notifCount, convs] = await Promise.all([
-        fetchUnreadNotificationsCount(userId),
-        fetchConversations(userId),
-      ]);
-      setUnreadNotifications(notifCount);
-      setUnreadMessages(convs.reduce((sum, c) => sum + c.unread_count, 0));
-    } catch {
-      // ignore initial count errors
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (!userId || !profile?.onboarding_completed || profile.is_banned) return;
-    syncUnreadCounts();
-  }, [userId, profile?.onboarding_completed, profile?.is_banned, syncUnreadCounts]);
+  const shownBannerKeysRef = useRef<Set<string>>(new Set());
+  const sessionStartIsoRef = useRef<string>(new Date().toISOString());
+  const initializedPollRef = useRef<boolean>(false);
 
   const handleOpenPostById = useCallback(
     async (postId: string) => {
@@ -128,6 +117,147 @@ function MessageMeShell() {
     },
     [userId, showToast]
   );
+
+  const syncUnreadCounts = useCallback(
+    async (detectNewVisuals = false) => {
+      if (!userId) return;
+      try {
+        const [notifCount, convs, latestNotifs] = await Promise.all([
+          fetchUnreadNotificationsCount(userId),
+          fetchConversations(userId),
+          detectNewVisuals ? fetchNotifications(userId) : Promise.resolve(null),
+        ]);
+        setUnreadNotifications(notifCount);
+        setUnreadMessages(convs.reduce((sum, c) => sum + c.unread_count, 0));
+
+        if (!detectNewVisuals) return;
+
+        // Первичная инициализация: запоминаем уже существующие ID, чтобы не спамить старыми
+        if (!initializedPollRef.current) {
+          initializedPollRef.current = true;
+          if (latestNotifs) {
+            for (const n of latestNotifs) {
+              shownBannerKeysRef.current.add(`notif-${n.id}`);
+            }
+          }
+          for (const c of convs) {
+            if (c.last_message) {
+              shownBannerKeysRef.current.add(`msg-${c.last_message.id}`);
+            }
+          }
+          return;
+        }
+
+        if (latestNotifs) {
+          for (const n of latestNotifs) {
+            if (n.is_read || n.type === 'message') continue;
+            const key = `notif-${n.id}`;
+            if (shownBannerKeysRef.current.has(key)) continue;
+            shownBannerKeysRef.current.add(key);
+            if (n.created_at < sessionStartIsoRef.current) continue;
+
+            playNotificationSound();
+            const actorName = n.actor?.full_name || 'Пользователь';
+            showLiveNotification(
+              {
+                id: key,
+                type: n.type,
+                actorId: n.actor_id,
+                actorName,
+                actorAvatar: n.actor?.avatar_url ?? null,
+                actorUsername: n.actor?.username ?? null,
+                title: actorName,
+                body: formatNotifBody(n.type),
+                postId: n.post_id ?? null,
+                conversationId: n.conversation_id ?? null,
+              },
+              () => {
+                if (n.type === 'follow') {
+                  setViewedProfileId(n.actor_id);
+                  setRoute('profile');
+                } else if (n.post_id) {
+                  handleOpenPostById(n.post_id);
+                } else {
+                  setRoute('notifications');
+                }
+              }
+            );
+          }
+        }
+
+        for (const c of convs) {
+          const lm = c.last_message;
+          if (!lm || lm.sender_id === userId || c.unread_count === 0) continue;
+          const key = `msg-${lm.id}`;
+          if (shownBannerKeysRef.current.has(key)) continue;
+          shownBannerKeysRef.current.add(key);
+          if (lm.created_at < sessionStartIsoRef.current) continue;
+
+          const viewingSameChat =
+            routeRef.current === 'messages' && activeConversationIdRef.current === c.id;
+          if (viewingSameChat) continue;
+
+          playMessageSound();
+          const preview =
+            lm.content?.trim() ||
+            (lm.audio_url ? '🎵 Аудиосообщение MP3' : lm.image_url ? '📷 Фотография' : 'Сообщение');
+          showLiveNotification(
+            {
+              id: key,
+              type: 'message',
+              actorId: c.other_user.id,
+              actorName: c.other_user.full_name,
+              actorAvatar: c.other_user.avatar_url,
+              actorUsername: c.other_user.username,
+              title: c.other_user.full_name,
+              body: preview,
+              conversationId: c.id,
+            },
+            () => {
+              setInitialChatId(c.id);
+              setRoute('messages');
+            }
+          );
+        }
+      } catch {
+        // ignore initial count errors
+      }
+    },
+    [userId, handleOpenPostById, showLiveNotification]
+  );
+
+  useEffect(() => {
+    if (!userId || !profile?.onboarding_completed || profile.is_banned) return;
+    initializedPollRef.current = false;
+    syncUnreadCounts(true);
+  }, [userId, profile?.onboarding_completed, profile?.is_banned, syncUnreadCounts]);
+
+  // Отправка статуса присутствия «в сети»
+  useEffect(() => {
+    if (!userId || !profile?.onboarding_completed || profile.is_banned) return;
+
+    void touchUserPresence(userId);
+    const heartbeat = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void touchUserPresence(userId);
+      }
+    }, 45000);
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void touchUserPresence(userId);
+      }
+    };
+
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+
+    return () => {
+      window.clearInterval(heartbeat);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [userId, profile?.onboarding_completed, profile?.is_banned]);
 
   // Глобальная Realtime-подписка на уведомления, сообщения, визуальные баннеры и звуки
   useEffect(() => {
@@ -157,10 +287,13 @@ function MessageMeShell() {
 
           setUnreadNotifications((c) => c + 1);
 
-          // Личные сообщения показываем из ветки messages с текстом; здесь обрабатываем лайки, комменты, репосты, подписки
           if (row.type === 'message') {
             return;
           }
+
+          const bannerKey = `notif-${row.id}`;
+          if (shownBannerKeysRef.current.has(bannerKey)) return;
+          shownBannerKeysRef.current.add(bannerKey);
 
           playNotificationSound();
 
@@ -169,7 +302,7 @@ function MessageMeShell() {
             const actorName = actor?.full_name || 'Пользователь';
             showLiveNotification(
               {
-                id: `notif-${row.id}`,
+                id: bannerKey,
                 type: row.type,
                 actorId: row.actor_id,
                 actorName,
@@ -214,7 +347,9 @@ function MessageMeShell() {
           };
           if (!msg.sender_id || msg.sender_id === userId) return;
 
-          playMessageSound();
+          const bannerKey = `msg-${msg.id}`;
+          const alreadyShown = shownBannerKeysRef.current.has(bannerKey);
+          shownBannerKeysRef.current.add(bannerKey);
 
           fetchConversations(userId)
             .then((convs) => {
@@ -222,10 +357,14 @@ function MessageMeShell() {
             })
             .catch(() => {});
 
+          if (!alreadyShown) {
+            playMessageSound();
+          }
+
           const viewingSameChat =
             routeRef.current === 'messages' &&
             activeConversationIdRef.current === msg.conversation_id;
-          if (viewingSameChat) return;
+          if (viewingSameChat || alreadyShown) return;
 
           try {
             const sender = await fetchProfileById(msg.sender_id);
@@ -236,7 +375,7 @@ function MessageMeShell() {
 
             showLiveNotification(
               {
-                id: `msg-${msg.id}`,
+                id: bannerKey,
                 type: 'message',
                 actorId: msg.sender_id,
                 actorName: senderName,
@@ -260,12 +399,12 @@ function MessageMeShell() {
         realtimeSubscribedRef.current = status === 'SUBSCRIBED';
       });
 
-    // Резервный опрос для сетей/браузеров (Edge/Yandex), где WebSocket может быть заблокирован
+    // Резервный опрос для всех браузеров (Edge/Yandex), гарантирующий доставку визуальных уведомлений
     const fallbackTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && !realtimeSubscribedRef.current) {
-        syncUnreadCounts();
+      if (document.visibilityState === 'visible') {
+        void syncUnreadCounts(true);
       }
-    }, 14000);
+    }, 8000);
 
     return () => {
       window.clearInterval(fallbackTimer);
@@ -286,15 +425,23 @@ function MessageMeShell() {
     if (!userId || !profile?.onboarding_completed || profile.is_banned) return;
     const params = new URLSearchParams(window.location.search);
     const postId = params.get('post');
-    if (!postId) return;
+    const channelHandle = params.get('channel');
+    if (!postId && !channelHandle) return;
 
-    fetchPostById(postId, userId)
-      .then((found) => {
-        if (found) {
-          setCommentsPost(found);
-        }
-      })
-      .catch(() => {});
+    if (postId) {
+      fetchPostById(postId, userId)
+        .then((found) => {
+          if (found) {
+            setCommentsPost(found);
+          }
+        })
+        .catch(() => {});
+    }
+
+    if (channelHandle) {
+      setInitialChannelHandle(channelHandle);
+      setRoute('channels');
+    }
 
     window.history.replaceState({}, '', window.location.pathname);
   }, [userId, profile?.onboarding_completed, profile?.is_banned]);
@@ -395,6 +542,7 @@ function MessageMeShell() {
         <MobileTopBar
           isAdmin={isAdmin}
           savedAccountsCount={savedAccounts.length}
+          unreadNotifications={unreadNotifications}
           onNavigate={handleNavigate}
           onOpenComposer={() => setComposerOpen(true)}
           onOpenAccountSwitcher={() => setAccountSwitcherOpen(true)}
@@ -432,6 +580,15 @@ function MessageMeShell() {
                   onOpenProfile={handleOpenProfile}
                   onOpenImage={setLightboxImage}
                   onUnreadCountChange={setUnreadMessages}
+                />
+              )}
+
+              {route === 'channels' && (
+                <ChannelsPage
+                  initialChannelHandle={initialChannelHandle}
+                  onClearInitialChannel={() => setInitialChannelHandle(null)}
+                  onOpenProfile={handleOpenProfile}
+                  onOpenImage={setLightboxImage}
                 />
               )}
 

@@ -3,26 +3,33 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDown,
   ArrowLeft,
+  Check,
   CheckCheck,
   Image as ImageIcon,
   Loader2,
   MessageCircle,
   Music,
+  Pin,
+  PinOff,
   Plus,
   Search,
   Send,
   Smile,
   SmilePlus,
+  Trash2,
   X,
 } from 'lucide-react';
 import { resolveMediaUrl, supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
+  deleteMessageForEveryone,
+  deleteMessageForMe,
   fetchConversations,
   fetchMessages,
   getOrCreateDirectConversation,
   markConversationRead,
+  pinChatMessage,
   sendMessage,
   toggleMessageReaction,
 } from '../services/chatService';
@@ -34,7 +41,11 @@ import { Avatar } from '../components/Avatar';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { EmojiPickerPopover, QUICK_REACTION_EMOJIS } from '../components/EmojiPickerPopover';
 import { ConversationListSkeleton } from '../components/Skeletons';
-import { formatMessageTime, formatRelativeTime } from '../utils/formatters';
+import {
+  formatMessageTime,
+  formatPresenceStatus,
+  formatRelativeTime,
+} from '../utils/formatters';
 import { translateError } from '../utils/errors';
 import { playReactionSound } from '../utils/sound';
 import { isSafeHttpUrl, validateAudioFile, validateImageFile } from '../utils/validators';
@@ -99,6 +110,11 @@ export function MessagesPage({
   const [fullReactionMessageId, setFullReactionMessageId] = useState<string | null>(null);
   const [heartBurstMessageId, setHeartBurstMessageId] = useState<string | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+
+  const [messageToDelete, setMessageToDelete] = useState<Message | null>(null);
+  const [deletingMessage, setDeletingMessage] = useState(false);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [, setPresenceTick] = useState(0);
 
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
@@ -198,7 +214,7 @@ export function MessagesPage({
     });
   }, [messages.length, activeConvId, loadingMessages]);
 
-  // Realtime-подписка на сообщения и реакции
+  // Realtime-подписка на сообщения, удаления, закрепления, статусы прочтения, онлайн и реакции
   useEffect(() => {
     const client = supabase;
     if (!client || !userId) return;
@@ -223,6 +239,83 @@ export function MessagesPage({
           }
 
           loadConversations();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'messages' },
+        (payload) => {
+          const oldRow = payload.old as { id?: string; conversation_id?: string };
+          if (!oldRow.id) return;
+          setMessages((prev) => prev.filter((m) => m.id !== oldRow.id));
+          setConversations((prev) =>
+            prev.map((c) =>
+              c.pinned_message_id === oldRow.id
+                ? { ...c, pinned_message_id: null, pinned_message: null }
+                : c
+            )
+          );
+          loadConversations();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'conversations' },
+        (payload) => {
+          const updated = payload.new as { id: string; pinned_message_id?: string | null };
+          if (!updated.id) return;
+          loadConversations();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'conversation_members' },
+        (payload) => {
+          const updated = payload.new as {
+            conversation_id: string;
+            user_id: string;
+            last_read_at: string;
+          };
+          if (!updated.conversation_id || updated.user_id === userId) return;
+          setConversations((prev) =>
+            prev.map((c) =>
+              c.id === updated.conversation_id
+                ? { ...c, other_last_read_at: updated.last_read_at }
+                : c
+            )
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
+        (payload) => {
+          const updated = payload.new as {
+            id: string;
+            last_seen_at?: string | null;
+            show_last_seen?: boolean;
+          };
+          if (!updated.id || updated.id === userId) return;
+          setConversations((prev) =>
+            prev.map((c) =>
+              c.other_user.id === updated.id
+                ? {
+                    ...c,
+                    other_user: {
+                      ...c.other_user,
+                      last_seen_at:
+                        updated.last_seen_at !== undefined
+                          ? updated.last_seen_at
+                          : c.other_user.last_seen_at,
+                      show_last_seen:
+                        updated.show_last_seen !== undefined
+                          ? updated.show_last_seen
+                          : c.other_user.show_last_seen,
+                    },
+                  }
+                : c
+            )
+          );
         }
       )
       .on(
@@ -265,7 +358,16 @@ export function MessagesPage({
       )
       .subscribe();
 
+    // Периодическая синхронизация статусов прочтения, онлайна и переписки (для браузеров без стабильного WS)
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setPresenceTick((t) => t + 1);
+        loadConversations();
+      }
+    }, 15000);
+
     return () => {
+      window.clearInterval(refreshTimer);
       client.removeChannel(channel);
     };
   }, [userId, loadConversations]);
@@ -547,6 +649,103 @@ export function MessagesPage({
     }
   };
 
+  const handlePinMessage = async (msg: Message | null) => {
+    if (!activeConvId) return;
+    const nextPinnedId = msg && activeConversation?.pinned_message_id !== msg.id ? msg.id : null;
+    const prevPinnedId = activeConversation?.pinned_message_id ?? null;
+    const prevPinnedMsg = activeConversation?.pinned_message ?? null;
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConvId
+          ? {
+              ...c,
+              pinned_message_id: nextPinnedId,
+              pinned_message:
+                nextPinnedId && msg
+                  ? {
+                      id: msg.id,
+                      content: msg.content,
+                      image_url: msg.image_url,
+                      audio_url: msg.audio_url,
+                      sender_id: msg.sender_id,
+                      created_at: msg.created_at,
+                    }
+                  : null,
+            }
+          : c
+      )
+    );
+
+    try {
+      await pinChatMessage(activeConvId, nextPinnedId);
+      showToast(nextPinnedId ? 'Сообщение закреплено в чате' : 'Сообщение откреплено', 'info');
+    } catch (err) {
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConvId
+            ? { ...c, pinned_message_id: prevPinnedId, pinned_message: prevPinnedMsg }
+            : c
+        )
+      );
+      showToast(translateError(err), 'error');
+    }
+  };
+
+  const handleDeleteMessage = async (scope: 'me' | 'both') => {
+    if (!messageToDelete || !userId || deletingMessage) return;
+    const target = messageToDelete;
+    setDeletingMessage(true);
+    try {
+      if (scope === 'both') {
+        await deleteMessageForEveryone(target.id);
+      } else {
+        await deleteMessageForMe(target.id, userId);
+      }
+
+      setMessages((prev) => prev.filter((m) => m.id !== target.id));
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.pinned_message_id === target.id && scope === 'both'
+            ? { ...c, pinned_message_id: null, pinned_message: null }
+            : c
+        )
+      );
+      setMessageToDelete(null);
+      loadConversations();
+      showToast(
+        scope === 'both' ? 'Сообщение удалено у обоих собеседников' : 'Сообщение удалено у вас',
+        'info'
+      );
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setDeletingMessage(false);
+    }
+  };
+
+  const scrollToMessage = (messageId: string) => {
+    const el = scrollContainerRef.current?.querySelector<HTMLElement>(
+      `[data-message-id="${messageId}"]`
+    );
+    if (!el) {
+      showToast('Сообщение не найдено в текущей истории', 'info');
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightedMsgId(messageId);
+    window.setTimeout(() => {
+      setHighlightedMsgId((curr) => (curr === messageId ? null : curr));
+    }, 1500);
+  };
+
+  const activePinnedMessage = useMemo(() => {
+    if (!activeConversation?.pinned_message_id) return null;
+    const inLoaded = messages.find((m) => m.id === activeConversation.pinned_message_id);
+    if (inLoaded) return inLoaded;
+    return activeConversation.pinned_message || null;
+  }, [activeConversation, messages]);
+
   return (
     <div className="h-[calc(100dvh-6.5rem)] md:h-screen flex bg-white dark:bg-slate-950 overflow-hidden">
       {/* Левая колонка: список диалогов */}
@@ -608,6 +807,17 @@ export function MessagesPage({
                 : 'Диалог создан';
               const previewPrefix =
                 conv.last_message?.sender_id === userId ? 'Вы: ' : '';
+              const presence = formatPresenceStatus(
+                conv.other_user.last_seen_at,
+                conv.other_user.show_last_seen
+              );
+              const isLastMineRead = Boolean(
+                conv.last_message &&
+                  conv.last_message.sender_id === userId &&
+                  conv.other_last_read_at &&
+                  new Date(conv.last_message.created_at).getTime() <=
+                    new Date(conv.other_last_read_at).getTime()
+              );
 
               return (
                 <motion.button
@@ -622,12 +832,20 @@ export function MessagesPage({
                       : 'hover:bg-neutral-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
-                  <Avatar
-                    src={conv.other_user.avatar_url}
-                    name={conv.other_user.full_name}
-                    username={conv.other_user.username}
-                    size="md"
-                  />
+                  <div className="relative shrink-0">
+                    <Avatar
+                      src={conv.other_user.avatar_url}
+                      name={conv.other_user.full_name}
+                      username={conv.other_user.username}
+                      size="md"
+                    />
+                    {presence.isOnline && (
+                      <span
+                        title="В сети"
+                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
+                      />
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <p
@@ -640,9 +858,23 @@ export function MessagesPage({
                         {conv.other_user.full_name}
                       </p>
                       {conv.last_message && (
-                        <span className="text-[11px] text-neutral-400 dark:text-slate-500 shrink-0 tabular-nums">
-                          {formatRelativeTime(conv.last_message.created_at)}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {conv.last_message.sender_id === userId &&
+                            (isLastMineRead ? (
+                              <CheckCheck
+                                className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400"
+                                aria-label="Прочитано"
+                              />
+                            ) : (
+                              <Check
+                                className="w-3.5 h-3.5 text-neutral-400 dark:text-slate-500"
+                                aria-label="Отправлено"
+                              />
+                            ))}
+                          <span className="text-[11px] text-neutral-400 dark:text-slate-500 tabular-nums">
+                            {formatRelativeTime(conv.last_message.created_at)}
+                          </span>
+                        </div>
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
@@ -723,21 +955,41 @@ export function MessagesPage({
                     onClick={() => onOpenProfile(activeConversation.other_user.id)}
                     className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
                   >
-                    <Avatar
-                      src={activeConversation.other_user.avatar_url}
-                      name={activeConversation.other_user.full_name}
-                      username={activeConversation.other_user.username}
-                      size="sm"
-                    />
+                    <div className="relative shrink-0">
+                      <Avatar
+                        src={activeConversation.other_user.avatar_url}
+                        name={activeConversation.other_user.full_name}
+                        username={activeConversation.other_user.username}
+                        size="sm"
+                      />
+                      {formatPresenceStatus(
+                        activeConversation.other_user.last_seen_at,
+                        activeConversation.other_user.show_last_seen
+                      ).isOnline && (
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
+                      )}
+                    </div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
                         {activeConversation.other_user.full_name}
                       </p>
-                      {activeConversation.other_user.username && (
-                        <p className="text-xs font-mono text-neutral-400 dark:text-slate-500 truncate">
-                          @{activeConversation.other_user.username}
-                        </p>
-                      )}
+                      {(() => {
+                        const presence = formatPresenceStatus(
+                          activeConversation.other_user.last_seen_at,
+                          activeConversation.other_user.show_last_seen
+                        );
+                        return (
+                          <p
+                            className={`text-xs truncate ${
+                              presence.isOnline
+                                ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                                : 'text-neutral-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {presence.text}
+                          </p>
+                        );
+                      })()}
                     </div>
                   </button>
                 ) : (
@@ -755,6 +1007,36 @@ export function MessagesPage({
                 </button>
               )}
             </div>
+
+            {/* Закреплённое сообщение в чате */}
+            {activePinnedMessage && (
+              <div className="px-3 sm:px-6 py-2 bg-white/95 dark:bg-slate-900/95 border-b border-neutral-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 z-10">
+                <button
+                  type="button"
+                  onClick={() => scrollToMessage(activePinnedMessage.id)}
+                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer group"
+                >
+                  <Pin className="w-4 h-4 text-[#FF5238] dark:text-blue-400 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-[#FF5238] dark:text-blue-400 leading-tight">
+                      Закреплённое сообщение
+                    </p>
+                    <p className="text-xs text-neutral-600 dark:text-slate-300 truncate group-hover:text-[#141416] dark:group-hover:text-white">
+                      {activePinnedMessage.content ||
+                        (activePinnedMessage.audio_url ? '🎵 Аудиозапись MP3' : '📷 Фотография')}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePinMessage(null)}
+                  aria-label="Открепить сообщение"
+                  className="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
             {/* История сообщений */}
             <div
@@ -830,9 +1112,23 @@ export function MessagesPage({
 
                     const showReactionPicker = reactionBarMessageId === msg.id;
                     const showFullReactionPicker = fullReactionMessageId === msg.id;
+                    const isPinnedMsg = activeConversation?.pinned_message_id === msg.id;
+                    const isHighlighted = highlightedMsgId === msg.id;
+                    const isReadByOther = Boolean(
+                      isMine &&
+                        activeConversation?.other_last_read_at &&
+                        new Date(msg.created_at).getTime() <=
+                          new Date(activeConversation.other_last_read_at).getTime()
+                    );
 
                     return (
-                      <div key={msg.id}>
+                      <div
+                        key={msg.id}
+                        data-message-id={msg.id}
+                        className={`rounded-2xl transition-colors duration-500 ${
+                          isHighlighted ? 'bg-[#FF5238]/12 dark:bg-blue-500/20 px-1 -mx-1' : ''
+                        }`}
+                      >
                         {showDayDivider && (
                           <div className="my-4 flex justify-center">
                             <span className="px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-neutral-200/70 dark:border-slate-800 text-[11px] font-semibold text-neutral-500 dark:text-slate-400 shadow-2xs">
@@ -927,13 +1223,21 @@ export function MessagesPage({
                                     : 'text-neutral-400 dark:text-slate-500'
                                 }`}
                               >
+                                {isPinnedMsg && (
+                                  <Pin className="w-2.5 h-2.5 opacity-80" aria-label="Закреплено" />
+                                )}
                                 <span>{formatMessageTime(msg.created_at)}</span>
-                                {isMine && <CheckCheck className="w-3 h-3" aria-hidden="true" />}
+                                {isMine &&
+                                  (isReadByOther ? (
+                                    <CheckCheck className="w-3.5 h-3.5" aria-label="Прочитано" />
+                                  ) : (
+                                    <Check className="w-3.5 h-3.5 opacity-80" aria-label="Отправлено" />
+                                  ))}
                               </div>
                             </motion.div>
 
-                            {/* Кнопка выбора реакции */}
-                            <div className="relative shrink-0 self-center">
+                            {/* Кнопки действий с сообщением: реакция, закрепить, удалить */}
+                            <div className="relative shrink-0 self-center flex items-center gap-1">
                               <motion.button
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.88 }}
@@ -952,6 +1256,38 @@ export function MessagesPage({
                                 }`}
                               >
                                 <SmilePlus className="w-3.5 h-3.5" />
+                              </motion.button>
+
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.88 }}
+                                type="button"
+                                onClick={() => handlePinMessage(msg)}
+                                title={isPinnedMsg ? 'Открепить сообщение' : 'Закрепить сообщение'}
+                                aria-label={isPinnedMsg ? 'Открепить сообщение' : 'Закрепить сообщение'}
+                                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                                  isPinnedMsg
+                                    ? 'opacity-100 bg-[#FFF2EF] dark:bg-blue-950 text-[#FF5238] dark:text-blue-400 border border-[#FF5238]/30 dark:border-blue-500/40'
+                                    : 'opacity-75 sm:opacity-0 sm:group-hover:opacity-100 bg-white/85 dark:bg-slate-900/85 text-neutral-400 hover:text-[#FF5238] dark:hover:text-blue-400 border border-neutral-200/70 dark:border-slate-700/70'
+                                }`}
+                              >
+                                {isPinnedMsg ? (
+                                  <PinOff className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Pin className="w-3.5 h-3.5" />
+                                )}
+                              </motion.button>
+
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.88 }}
+                                type="button"
+                                onClick={() => setMessageToDelete(msg)}
+                                title="Удалить сообщение"
+                                aria-label="Удалить сообщение"
+                                className="w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer opacity-75 sm:opacity-0 sm:group-hover:opacity-100 bg-white/85 dark:bg-slate-900/85 text-neutral-400 hover:text-red-600 dark:hover:text-red-400 border border-neutral-200/70 dark:border-slate-700/70"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
                               </motion.button>
 
                               <AnimatePresence>
@@ -1373,6 +1709,85 @@ export function MessagesPage({
                     </button>
                   ))
                 )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      {/* Модалка удаления сообщения: у себя или у обоих */}
+      <AnimatePresence>
+        {messageToDelete && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !deletingMessage && setMessageToDelete(null)}
+              className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 p-5 shadow-2xl space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-[#141416] dark:text-slate-100">
+                    Удалить сообщение?
+                  </h3>
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400 line-clamp-2">
+                    {messageToDelete.content ||
+                      (messageToDelete.audio_url ? '🎵 Аудиозапись MP3' : '📷 Фотография')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={deletingMessage}
+                  onClick={() => setMessageToDelete(null)}
+                  aria-label="Закрыть"
+                  className="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={deletingMessage}
+                  onClick={() => handleDeleteMessage('both')}
+                  className="w-full h-11 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {deletingMessage && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>
+                    Удалить у себя и у{' '}
+                    {activeConversation?.other_user.full_name || 'собеседника'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={deletingMessage}
+                  onClick={() => handleDeleteMessage('me')}
+                  className="w-full h-11 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#141416] dark:text-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  Удалить только у меня
+                </button>
+
+                <button
+                  type="button"
+                  disabled={deletingMessage}
+                  onClick={() => setMessageToDelete(null)}
+                  className="w-full h-10 px-4 rounded-xl text-neutral-500 dark:text-slate-400 hover:bg-neutral-50 dark:hover:bg-slate-800/60 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Отмена
+                </button>
               </div>
             </motion.div>
           </div>

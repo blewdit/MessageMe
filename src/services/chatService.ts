@@ -27,48 +27,91 @@ export async function fetchConversations(
   const convIds = myMemberships.map((m) => m.conversation_id);
   const lastReadMap = new Map(myMemberships.map((m) => [m.conversation_id, m.last_read_at]));
 
-  const [convsRes, otherMembersRes, messagesRes] = await Promise.all([
-    supabase
+  // Поддержка работы как с новой v5-схемой (pinned_message_id, last_seen_at), так и до её запуска
+  let convsData: Array<{
+    id: string;
+    updated_at: string;
+    pinned_message_id?: string | null;
+  }> = [];
+
+  const convsPrimary = await supabase
+    .from('conversations')
+    .select('id, updated_at, pinned_message_id')
+    .in('id', convIds)
+    .order('updated_at', { ascending: false });
+
+  if (convsPrimary.error) {
+    const convsFallback = await supabase
       .from('conversations')
       .select('id, updated_at')
       .in('id', convIds)
-      .order('updated_at', { ascending: false }),
-    supabase
+      .order('updated_at', { ascending: false });
+    if (convsFallback.error) throw convsFallback.error;
+    convsData = (convsFallback.data || []) as typeof convsData;
+  } else {
+    convsData = (convsPrimary.data || []) as typeof convsData;
+  }
+
+  let otherMembersData: unknown[] = [];
+  const otherPrimary = await supabase
+    .from('conversation_members')
+    .select(
+      `
+      conversation_id,
+      last_read_at,
+      user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url, last_seen_at, show_last_seen)
+    `
+    )
+    .in('conversation_id', convIds)
+    .neq('user_id', currentUserId);
+
+  if (otherPrimary.error) {
+    const otherFallback = await supabase
       .from('conversation_members')
       .select(
         `
         conversation_id,
+        last_read_at,
         user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url)
       `
       )
       .in('conversation_id', convIds)
-      .neq('user_id', currentUserId),
-    supabase
-      .from('messages')
-      .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
-      .in('conversation_id', convIds)
-      .order('created_at', { ascending: false }),
-  ]);
+      .neq('user_id', currentUserId);
+    if (otherFallback.error) throw otherFallback.error;
+    otherMembersData = otherFallback.data || [];
+  } else {
+    otherMembersData = otherPrimary.data || [];
+  }
 
-  if (convsRes.error) throw convsRes.error;
-  if (otherMembersRes.error) throw otherMembersRes.error;
+  const messagesRes = await supabase
+    .from('messages')
+    .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+    .in('conversation_id', convIds)
+    .order('created_at', { ascending: false });
+
   if (messagesRes.error) throw messagesRes.error;
 
   const otherUserByConv = new Map<string, ConversationPreview['other_user']>();
-  for (const row of (otherMembersRes.data || []) as unknown as Array<{
+  const otherLastReadByConv = new Map<string, string | null>();
+  for (const row of otherMembersData as Array<{
     conversation_id: string;
+    last_read_at?: string | null;
     user: ConversationPreview['other_user'] | ConversationPreview['other_user'][];
   }>) {
     const userObj = Array.isArray(row.user) ? row.user[0] : row.user;
     if (userObj) {
       otherUserByConv.set(row.conversation_id, userObj);
+      otherLastReadByConv.set(row.conversation_id, row.last_read_at ?? null);
     }
   }
 
+  const allMsgs = (messagesRes.data || []) as Message[];
+  const msgById = new Map<string, Message>();
   const lastMessageByConv = new Map<string, ConversationPreview['last_message']>();
   const unreadCountByConv = new Map<string, number>();
 
-  for (const msg of (messagesRes.data || []) as Message[]) {
+  for (const msg of allMsgs) {
+    msgById.set(msg.id, msg);
     if (!lastMessageByConv.has(msg.conversation_id)) {
       lastMessageByConv.set(msg.conversation_id, {
         id: msg.id,
@@ -94,17 +137,31 @@ export async function fetchConversations(
   }
 
   const previews: ConversationPreview[] = [];
-  for (const conv of convsRes.data || []) {
+  for (const conv of convsData) {
     const otherUser = otherUserByConv.get(conv.id);
     if (!otherUser) continue;
+
+    const pinnedMsg = conv.pinned_message_id ? msgById.get(conv.pinned_message_id) : null;
 
     previews.push({
       id: conv.id,
       updated_at: conv.updated_at,
+      pinned_message_id: conv.pinned_message_id ?? null,
+      pinned_message: pinnedMsg
+        ? {
+            id: pinnedMsg.id,
+            content: pinnedMsg.content,
+            image_url: pinnedMsg.image_url,
+            audio_url: pinnedMsg.audio_url,
+            sender_id: pinnedMsg.sender_id,
+            created_at: pinnedMsg.created_at,
+          }
+        : null,
       other_user: otherUser,
       last_message: lastMessageByConv.get(conv.id) || null,
       unread_count: unreadCountByConv.get(conv.id) || 0,
       my_last_read_at: lastReadMap.get(conv.id) || conv.updated_at,
+      other_last_read_at: otherLastReadByConv.get(conv.id) ?? null,
     });
   }
 
@@ -183,6 +240,48 @@ export async function sendMessage(params: {
 
   if (error) throw error;
   return { ...(data as Message), reactions: [] };
+}
+
+export async function deleteMessageForEveryone(messageId: string): Promise<void> {
+  const supabase = requireSupabase();
+  const { error } = await supabase.from('messages').delete().eq('id', messageId);
+  if (error) throw error;
+}
+
+export async function deleteMessageForMe(messageId: string, userId: string): Promise<void> {
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('message_hidden')
+    .insert({ message_id: messageId, user_id: userId });
+
+  if (error && error.code !== '23505') {
+    if (error.code === '42P01' || error.code === 'PGRST205') {
+      throw new Error(
+        'Выполните миграцию supabase/migration_v5_chat_presence.sql в Supabase, чтобы удалять сообщения только у себя'
+      );
+    }
+    throw error;
+  }
+}
+
+export async function pinChatMessage(
+  conversationId: string,
+  messageId: string | null
+): Promise<void> {
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('conversations')
+    .update({ pinned_message_id: messageId })
+    .eq('id', conversationId);
+
+  if (error) {
+    if (error.code === '42703' || error.message.toLowerCase().includes('pinned_message_id')) {
+      throw new Error(
+        'Выполните миграцию supabase/migration_v5_chat_presence.sql в Supabase для закрепления сообщений'
+      );
+    }
+    throw error;
+  }
 }
 
 export async function toggleMessageReaction(params: {

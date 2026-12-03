@@ -1,6 +1,7 @@
 export type AppRoute =
   | 'feed'
   | 'messages'
+  | 'channels'
   | 'search'
   | 'notifications'
   | 'profile'
@@ -27,6 +28,8 @@ export interface Profile {
   notify_comments: boolean;
   notify_follows: boolean;
   notify_messages: boolean;
+  last_seen_at?: string | null;
+  show_last_seen?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -99,7 +102,19 @@ export interface FollowUser {
 export interface ConversationPreview {
   id: string;
   updated_at: string;
-  other_user: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  pinned_message_id?: string | null;
+  pinned_message?: {
+    id: string;
+    content: string;
+    image_url: string | null;
+    audio_url: string | null;
+    sender_id: string;
+    created_at: string;
+  } | null;
+  other_user: Pick<
+    Profile,
+    'id' | 'username' | 'full_name' | 'avatar_url' | 'last_seen_at' | 'show_last_seen'
+  >;
   last_message: {
     id: string;
     content: string;
@@ -110,6 +125,7 @@ export interface ConversationPreview {
   } | null;
   unread_count: number;
   my_last_read_at: string;
+  other_last_read_at?: string | null;
 }
 
 export interface MessageReaction {
@@ -158,4 +174,60 @@ export interface LiveVisualNotification {
   body: string;
   postId?: string | null;
   conversationId?: string | null;
+}
+
+export interface Channel {
+  id: string;
+  owner_id: string;
+  title: string;
+  handle: string;
+  description: string;
+  avatar_url: string | null;
+  cover_url: string | null;
+  allow_comments: boolean;
+  pinned_post_id: string | null;
+  created_at: string;
+  updated_at: string;
+  owner: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  subscribers_count: number;
+  is_subscribed: boolean;
+  last_post: {
+    id: string;
+    content: string;
+    image_url: string | null;
+    audio_url: string | null;
+    created_at: string;
+  } | null;
+}
+
+export interface ChannelPostReaction {
+  id: string;
+  post_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+}
+
+export interface ChannelPost {
+  id: string;
+  channel_id: string;
+  author_id: string;
+  content: string;
+  image_url: string | null;
+  audio_url: string | null;
+  audio_title: string | null;
+  views_count: number;
+  created_at: string;
+  updated_at: string;
+  comments_count: number;
+  reactions: ChannelPostReaction[];
+}
+
+export interface ChannelPostComment {
+  id: string;
+  post_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
 }
