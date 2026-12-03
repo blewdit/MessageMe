@@ -1,0 +1,63 @@
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,24}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+export function validateEmail(email: string): string | null {
+  const trimmed = email.trim();
+  if (!trimmed) return 'Введите адрес электронной почты';
+  if (!EMAIL_REGEX.test(trimmed)) return 'Введите корректный адрес электронной почты';
+  return null;
+}
+
+export function validatePassword(password: string): string | null {
+  if (!password) return 'Введите пароль';
+  if (password.length < 8) return 'Пароль должен содержать минимум 8 символов';
+  return null;
+}
+
+export function validateUsername(username: string): string | null {
+  const trimmed = username.trim().replace(/^@/, '');
+  if (!trimmed) return 'Укажите имя пользователя';
+  if (!USERNAME_REGEX.test(trimmed)) {
+    return 'Имя пользователя: 3–24 символа, только латинские буквы, цифры и _';
+  }
+  return null;
+}
+
+export function normalizeUsername(username: string): string {
+  return username.trim().replace(/^@/, '').toLowerCase();
+}
+
+export function validateFullName(name: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return 'Введите отображаемое имя';
+  if (trimmed.length < 2) return 'Имя должно содержать минимум 2 символа';
+  if (trimmed.length > 80) return 'Имя не должно превышать 80 символов';
+  return null;
+}
+
+export function validateImageFile(file: File, maxSizeMb = 5): string | null {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    return 'Допустимы только изображения в форматах JPEG, PNG, WebP или GIF';
+  }
+  if (file.size > maxSizeMb * 1024 * 1024) {
+    return `Размер файла не должен превышать ${maxSizeMb} МБ`;
+  }
+  return null;
+}
+
+export function isSafeHttpUrl(url?: string | null): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}

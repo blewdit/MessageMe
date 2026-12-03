@@ -1,0 +1,6 @@
+{
+  "name": "MessageMe",
+  "description": "Современная социальная сеть MessageMe — лента публикаций, профили, подписки, личные сообщения и уведомления в реальном времени.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

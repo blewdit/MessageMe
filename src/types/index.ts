@@ -1,0 +1,103 @@
+export type AppRoute =
+  | 'feed'
+  | 'messages'
+  | 'search'
+  | 'notifications'
+  | 'profile'
+  | 'settings';
+
+export type FeedScope = 'all' | 'following';
+export type FeedSort = 'newest' | 'oldest';
+
+export interface Profile {
+  id: string;
+  username: string | null;
+  full_name: string;
+  bio: string;
+  avatar_url: string | null;
+  cover_url: string | null;
+  onboarding_completed: boolean;
+  notify_likes: boolean;
+  notify_comments: boolean;
+  notify_follows: boolean;
+  notify_messages: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProfileStats {
+  followersCount: number;
+  followingCount: number;
+  postsCount: number;
+  isFollowing: boolean;
+}
+
+export interface Post {
+  id: string;
+  author_id: string;
+  content: string;
+  image_url: string | null;
+  created_at: string;
+  updated_at: string;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  likes_count: number;
+  comments_count: number;
+  liked_by_me: boolean;
+}
+
+export interface Comment {
+  id: string;
+  post_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+}
+
+export interface FollowUser {
+  id: string;
+  username: string | null;
+  full_name: string;
+  bio: string;
+  avatar_url: string | null;
+  is_following: boolean;
+}
+
+export interface ConversationPreview {
+  id: string;
+  updated_at: string;
+  other_user: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  last_message: {
+    id: string;
+    content: string;
+    image_url: string | null;
+    sender_id: string;
+    created_at: string;
+  } | null;
+  unread_count: number;
+  my_last_read_at: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  image_url: string | null;
+  created_at: string;
+}
+
+export type NotificationType = 'follow' | 'like' | 'comment' | 'message';
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  actor_id: string;
+  type: NotificationType;
+  post_id: string | null;
+  comment_id: string | null;
+  conversation_id: string | null;
+  is_read: boolean;
+  created_at: string;
+  actor: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+}

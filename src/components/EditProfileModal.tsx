@@ -1,0 +1,368 @@
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Camera, Check, Image as ImageIcon, Loader2, X } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { isUsernameAvailable, updateProfile } from '../services/profilesService';
+import { uploadImage } from '../services/storageService';
+import type { Profile } from '../types';
+import { Avatar } from './Avatar';
+import { translateError } from '../utils/errors';
+import {
+  isSafeHttpUrl,
+  normalizeUsername,
+  validateFullName,
+  validateImageFile,
+  validateUsername,
+} from '../utils/validators';
+
+interface EditProfileModalProps {
+  open: boolean;
+  profile: Profile;
+  onClose: () => void;
+  onUpdated: (updated: Profile) => void;
+}
+
+export function EditProfileModal({
+  open,
+  profile,
+  onClose,
+  onUpdated,
+}: EditProfileModalProps) {
+  const { user, setProfileState } = useAuth();
+  const { showToast } = useToast();
+
+  const [fullName, setFullName] = useState(profile.full_name);
+  const [username, setUsername] = useState(profile.username || '');
+  const [bio, setBio] = useState(profile.bio || '');
+
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(profile.avatar_url);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(profile.cover_url);
+
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const [usernameFree, setUsernameFree] = useState<boolean | null>(true);
+  const [saving, setSaving] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setFullName(profile.full_name);
+    setUsername(profile.username || '');
+    setBio(profile.bio || '');
+    setAvatarFile(null);
+    setAvatarPreview(profile.avatar_url);
+    setCoverFile(null);
+    setCoverPreview(profile.cover_url);
+    setErrorText(null);
+  }, [open, profile]);
+
+  useEffect(() => {
+    if (!open) return;
+    const normalized = normalizeUsername(username);
+    if (!normalized || validateUsername(normalized)) {
+      setUsernameFree(null);
+      return;
+    }
+    if (normalized === (profile.username || '').toLowerCase()) {
+      setUsernameFree(true);
+      setCheckingUsername(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingUsername(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const available = await isUsernameAvailable(normalized, user?.id);
+        if (!cancelled) setUsernameFree(available);
+      } catch {
+        if (!cancelled) setUsernameFree(null);
+      } finally {
+        if (!cancelled) setCheckingUsername(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, username, profile.username, user?.id]);
+
+  const handleFileSelect = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    kind: 'avatar' | 'cover'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const maxMb = kind === 'avatar' ? 5 : 8;
+    const err = validateImageFile(file, maxMb);
+    if (err) {
+      showToast(err, 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      if (kind === 'avatar') {
+        setAvatarFile(file);
+        setAvatarPreview(reader.result);
+      } else {
+        setCoverFile(file);
+        setCoverPreview(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setErrorText(null);
+
+    const nameErr = validateFullName(fullName);
+    if (nameErr) {
+      setErrorText(nameErr);
+      return;
+    }
+    const normalized = normalizeUsername(username);
+    const userErr = validateUsername(normalized);
+    if (userErr) {
+      setErrorText(userErr);
+      return;
+    }
+    if (usernameFree === false) {
+      setErrorText('Это имя пользователя уже занято');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      let avatarUrl = profile.avatar_url;
+      let coverUrl = profile.cover_url;
+
+      if (avatarFile) {
+        avatarUrl = await uploadImage('avatars', user.id, avatarFile, 5);
+      }
+      if (coverFile) {
+        coverUrl = await uploadImage('covers', user.id, coverFile, 8);
+      }
+
+      const updated = await updateProfile(user.id, {
+        full_name: fullName,
+        username: normalized,
+        bio,
+        avatar_url: avatarUrl,
+        cover_url: coverUrl,
+        onboarding_completed: true,
+      });
+
+      setProfileState(updated);
+      onUpdated(updated);
+      showToast('Профиль обновлён', 'success');
+      onClose();
+    } catch (err) {
+      setErrorText(translateError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const usernameMsg = username ? validateUsername(username) : null;
+  const safeCover =
+    coverPreview && (coverPreview.startsWith('data:image/') || isSafeHttpUrl(coverPreview))
+      ? coverPreview
+      : null;
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+          />
+
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl border border-neutral-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#141416]">Редактировать профиль</h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Закрыть"
+                className="w-9 h-9 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="flex-1 overflow-y-auto thin-scrollbar">
+              {/* Обложка */}
+              <div className="relative h-36 bg-gradient-to-r from-[#FF5238] via-[#FF7A2F] to-[#FF9B54]">
+                {safeCover && (
+                  <img
+                    src={safeCover}
+                    alt="Обложка профиля"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                  <label className="h-9 px-3.5 rounded-xl bg-black/55 hover:bg-black/75 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <ImageIcon className="w-4 h-4" />
+                    <span>Изменить обложку</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => handleFileSelect(e, 'cover')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="px-5 pb-6">
+                {/* Аватар */}
+                <div className="-mt-11 mb-5 relative inline-block">
+                  {avatarPreview && avatarPreview.startsWith('data:image/') ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Аватар"
+                      className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm"
+                    />
+                  ) : (
+                    <Avatar
+                      src={avatarPreview}
+                      name={fullName}
+                      username={username}
+                      size="xl"
+                      className="!w-20 !h-20 border-4 border-white shadow-sm"
+                    />
+                  )}
+                  <label className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#FF5238] hover:bg-[#EB3B22] text-white flex items-center justify-center border-2 border-white cursor-pointer shadow-sm">
+                    <Camera className="w-3.5 h-3.5" />
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={(e) => handleFileSelect(e, 'avatar')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-4">
+                  {errorText && (
+                    <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                      {errorText}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                      Имя и фамилия
+                    </label>
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      maxLength={80}
+                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                      Username
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-neutral-400">
+                        @
+                      </span>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
+                        maxLength={24}
+                        className="w-full h-11 pl-8 pr-10 rounded-xl border border-neutral-200 text-sm font-mono focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                        required
+                      />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        {checkingUsername && (
+                          <Loader2 className="w-4 h-4 animate-spin text-neutral-400" />
+                        )}
+                        {!checkingUsername && usernameFree === true && !usernameMsg && (
+                          <Check className="w-4 h-4 text-emerald-600" />
+                        )}
+                        {!checkingUsername && usernameFree === false && (
+                          <X className="w-4 h-4 text-red-600" />
+                        )}
+                      </div>
+                    </div>
+                    {usernameMsg ? (
+                      <p className="mt-1 text-xs text-red-600">{usernameMsg}</p>
+                    ) : usernameFree === false ? (
+                      <p className="mt-1 text-xs text-red-600">Это имя пользователя уже занято</p>
+                    ) : null}
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-neutral-700">
+                        Описание профиля
+                      </label>
+                      <span className="text-[11px] text-neutral-400 tabular-nums">
+                        {bio.length}/300
+                      </span>
+                    </div>
+                    <textarea
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      maxLength={300}
+                      rows={3}
+                      placeholder="Расскажите о себе..."
+                      className="w-full p-3.5 rounded-xl border border-neutral-200 text-sm resize-none focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-6 flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    disabled={saving}
+                    className="h-10 px-4 rounded-xl text-sm font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 cursor-pointer"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving || checkingUsername || usernameFree === false}
+                    className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Сохранить изменения
+                  </button>
+                </div>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -1,0 +1,442 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Calendar,
+  FileText,
+  Loader2,
+  MessageCircle,
+  Pencil,
+  UserCheck,
+  UserPlus,
+} from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { fetchProfileById } from '../services/profilesService';
+import { fetchFeedPosts } from '../services/postsService';
+import { fetchProfileStats, toggleFollowUser } from '../services/followsService';
+import { getOrCreateDirectConversation } from '../services/chatService';
+import type { Post, Profile, ProfileStats } from '../types';
+import { Avatar } from '../components/Avatar';
+import { PostCard } from '../components/PostCard';
+import { PostComposer } from '../components/PostComposer';
+import { EditProfileModal } from '../components/EditProfileModal';
+import { FollowListModal } from '../components/FollowListModal';
+import { PostSkeleton, ProfileSkeleton } from '../components/Skeletons';
+import { formatJoinedDate } from '../utils/formatters';
+import { translateError } from '../utils/errors';
+import { isSafeHttpUrl } from '../utils/validators';
+
+interface ProfilePageProps {
+  profileUserId: string;
+  onBack?: () => void;
+  onOpenProfile: (userId: string) => void;
+  onOpenComments: (post: Post) => void;
+  onOpenImage: (url: string) => void;
+  onStartChat: (conversationId: string) => void;
+  commentDelta?: { postId: string; delta: number; seq: number } | null;
+}
+
+export function ProfilePage({
+  profileUserId,
+  onBack,
+  onOpenProfile,
+  onOpenComments,
+  onOpenImage,
+  onStartChat,
+  commentDelta,
+}: ProfilePageProps) {
+  const { user, profile: myProfile } = useAuth();
+  const { showToast } = useToast();
+
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [stats, setStats] = useState<ProfileStats>({
+    followersCount: 0,
+    followingCount: 0,
+    postsCount: 0,
+    isFollowing: false,
+  });
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [chatBusy, setChatBusy] = useState(false);
+
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [followModalMode, setFollowModalMode] = useState<'followers' | 'following' | null>(null);
+
+  const isOwnProfile = user?.id === profileUserId;
+
+  const loadProfileData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const [prof, st, feedRes] = await Promise.all([
+        fetchProfileById(profileUserId),
+        fetchProfileStats(profileUserId, user.id),
+        fetchFeedPosts({
+          currentUserId: user.id,
+          scope: 'all',
+          sort: 'newest',
+          page: 0,
+          pageSize: 10,
+          authorId: profileUserId,
+        }),
+      ]);
+
+      setProfile(prof);
+      setStats(st);
+      setPosts(feedRes.posts);
+      setHasMore(feedRes.hasMore);
+      setPage(0);
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [profileUserId, user, showToast]);
+
+  useEffect(() => {
+    loadProfileData();
+  }, [loadProfileData]);
+
+  // Синхронизируем собственный профиль если он обновился в AuthContext
+  useEffect(() => {
+    if (isOwnProfile && myProfile) {
+      setProfile(myProfile);
+    }
+  }, [isOwnProfile, myProfile]);
+
+  useEffect(() => {
+    if (!commentDelta) return;
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === commentDelta.postId
+          ? { ...p, comments_count: Math.max(0, p.comments_count + commentDelta.delta) }
+          : p
+      )
+    );
+  }, [commentDelta]);
+
+  const handleToggleFollow = async () => {
+    if (!user || !profile || isOwnProfile || followBusy) return;
+    setFollowBusy(true);
+    try {
+      const nextState = await toggleFollowUser(user.id, profile.id, stats.isFollowing);
+      setStats((prev) => ({
+        ...prev,
+        isFollowing: nextState,
+        followersCount: Math.max(0, prev.followersCount + (nextState ? 1 : -1)),
+      }));
+      showToast(
+        nextState
+          ? `Вы подписались на ${profile.full_name}`
+          : `Вы отписались от ${profile.full_name}`,
+        'info'
+      );
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setFollowBusy(false);
+    }
+  };
+
+  const handleMessageClick = async () => {
+    if (!profile || isOwnProfile || chatBusy) return;
+    setChatBusy(true);
+    try {
+      const convId = await getOrCreateDirectConversation(profile.id);
+      onStartChat(convId);
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    if (!user || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const res = await fetchFeedPosts({
+        currentUserId: user.id,
+        scope: 'all',
+        sort: 'newest',
+        page: nextPage,
+        pageSize: 10,
+        authorId: profileUserId,
+      });
+      setPosts((prev) => [...prev, ...res.posts]);
+      setHasMore(res.hasMore);
+      setPage(nextPage);
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <ProfileSkeleton />
+        <PostSkeleton />
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-center">
+        <p className="text-base font-bold text-[#141416]">Пользователь не найден</p>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] text-white text-sm font-semibold cursor-pointer"
+          >
+            Вернуться назад
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const safeCoverUrl = isSafeHttpUrl(profile.cover_url) ? profile.cover_url : null;
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-[#141416] cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Назад</span>
+        </button>
+      )}
+
+      {/* Карточка профиля */}
+      <section className="bg-white rounded-3xl border border-neutral-200/80 overflow-hidden">
+        {/* Обложка */}
+        <div className="h-40 sm:h-52 bg-gradient-to-r from-[#FF5238] via-[#FF7A2F] to-[#FFA05C] relative">
+          {safeCoverUrl && (
+            <img
+              src={safeCoverUrl}
+              alt="Обложка профиля"
+              referrerPolicy="no-referrer"
+              onClick={() => onOpenImage(safeCoverUrl)}
+              className="w-full h-full object-cover cursor-zoom-in"
+            />
+          )}
+        </div>
+
+        <div className="px-5 sm:px-7 pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 -mt-12 sm:-mt-14 relative z-10">
+            <button
+              type="button"
+              onClick={() => {
+                if (isSafeHttpUrl(profile.avatar_url)) onOpenImage(profile.avatar_url);
+              }}
+              className={`rounded-full border-4 border-white shadow-md bg-white ${
+                isSafeHttpUrl(profile.avatar_url) ? 'cursor-zoom-in' : 'cursor-default'
+              }`}
+            >
+              <Avatar
+                src={profile.avatar_url}
+                name={profile.full_name}
+                username={profile.username}
+                size="xl"
+              />
+            </button>
+
+            <div className="flex items-center gap-2.5 pt-2">
+              {isOwnProfile ? (
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(true)}
+                  className="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-sm font-semibold text-[#141416] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Pencil className="w-4 h-4 text-[#FF5238]" />
+                  <span>Редактировать профиль</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleMessageClick}
+                    disabled={chatBusy}
+                    className="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-sm font-semibold text-[#141416] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {chatBusy ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <MessageCircle className="w-4 h-4 text-[#FF5238]" />
+                    )}
+                    <span>Написать</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleFollow}
+                    disabled={followBusy}
+                    className={`h-10 px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                      stats.isFollowing
+                        ? 'bg-neutral-100 text-[#141416] hover:bg-neutral-200'
+                        : 'bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] text-white'
+                    }`}
+                  >
+                    {followBusy ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : stats.isFollowing ? (
+                      <UserCheck className="w-4 h-4" />
+                    ) : (
+                      <UserPlus className="w-4 h-4" />
+                    )}
+                    <span>{stats.isFollowing ? 'Вы подписаны' : 'Подписаться'}</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <h1 className="text-2xl font-extrabold text-[#141416]">{profile.full_name}</h1>
+            {profile.username && (
+              <p className="text-sm font-mono text-neutral-500">@{profile.username}</p>
+            )}
+
+            {profile.bio && (
+              <p className="mt-3 text-sm sm:text-[15px] text-neutral-700 whitespace-pre-wrap leading-relaxed">
+                {profile.bio}
+              </p>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-neutral-500">
+              <div className="inline-flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 text-neutral-400" />
+                <span>На платформе с {formatJoinedDate(profile.created_at)}</span>
+              </div>
+            </div>
+
+            {/* Статистика и подписки */}
+            <div className="mt-5 pt-4 border-t border-neutral-100 flex items-center gap-6 text-sm">
+              <button
+                type="button"
+                onClick={() => setFollowModalMode('followers')}
+                className="hover:text-[#FF5238] transition-colors cursor-pointer tabular-nums"
+              >
+                <span className="font-bold text-[#141416]">{stats.followersCount}</span>{' '}
+                <span className="text-neutral-500">подписчиков</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFollowModalMode('following')}
+                className="hover:text-[#FF5238] transition-colors cursor-pointer tabular-nums"
+              >
+                <span className="font-bold text-[#141416]">{stats.followingCount}</span>{' '}
+                <span className="text-neutral-500">подписок</span>
+              </button>
+
+              <div className="tabular-nums">
+                <span className="font-bold text-[#141416]">{stats.postsCount}</span>{' '}
+                <span className="text-neutral-500">публикаций</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Создание публикации прямо из своего профиля */}
+      {isOwnProfile && (
+        <PostComposer
+          onCreated={(created) => {
+            setPosts((prev) => [created, ...prev]);
+            setStats((prev) => ({ ...prev, postsCount: prev.postsCount + 1 }));
+          }}
+        />
+      )}
+
+      {/* Публикации пользователя */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-bold text-neutral-600 px-1">Публикации</h2>
+
+        {posts.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-neutral-200/80 p-10 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center mx-auto mb-3">
+              <FileText className="w-5 h-5" />
+            </div>
+            <p className="text-sm font-bold text-[#141416]">Публикаций пока нет</p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {isOwnProfile
+                ? 'Поделитесь своей первой записью с подписчиками.'
+                : 'Этот пользователь ещё ничего не опубликовал.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                onOpenProfile={onOpenProfile}
+                onOpenComments={onOpenComments}
+                onOpenImage={onOpenImage}
+                onPostUpdated={(updated) =>
+                  setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+                }
+                onPostDeleted={(postId) => {
+                  setPosts((prev) => prev.filter((p) => p.id !== postId));
+                  setStats((prev) => ({ ...prev, postsCount: Math.max(0, prev.postsCount - 1) }));
+                }}
+              />
+            ))}
+
+            {hasMore && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={handleLoadMore}
+                  disabled={loadingMore}
+                  className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:border-neutral-300 inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Загрузить ещё
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {isOwnProfile && (
+        <EditProfileModal
+          open={editModalOpen}
+          profile={profile}
+          onClose={() => setEditModalOpen(false)}
+          onUpdated={(updated) => setProfile(updated)}
+        />
+      )}
+
+      {followModalMode && (
+        <FollowListModal
+          open={Boolean(followModalMode)}
+          targetUserId={profile.id}
+          mode={followModalMode}
+          onClose={() => setFollowModalMode(null)}
+          onOpenProfile={onOpenProfile}
+          onFollowChanged={() => {
+            if (user) {
+              fetchProfileStats(profile.id, user.id).then(setStats).catch(() => {});
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}

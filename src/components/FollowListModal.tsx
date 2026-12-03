@@ -1,0 +1,188 @@
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Loader2, UserCheck, UserPlus, Users, X } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { fetchFollowList, toggleFollowUser } from '../services/followsService';
+import type { FollowUser } from '../types';
+import { Avatar } from './Avatar';
+import { translateError } from '../utils/errors';
+
+interface FollowListModalProps {
+  open: boolean;
+  targetUserId: string;
+  mode: 'followers' | 'following';
+  onClose: () => void;
+  onOpenProfile: (userId: string) => void;
+  onFollowChanged?: () => void;
+}
+
+export function FollowListModal({
+  open,
+  targetUserId,
+  mode,
+  onClose,
+  onOpenProfile,
+  onFollowChanged,
+}: FollowListModalProps) {
+  const { user } = useAuth();
+  const { showToast } = useToast();
+
+  const [items, setItems] = useState<FollowUser[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    let cancelled = false;
+    setLoading(true);
+    fetchFollowList(targetUserId, user.id, mode)
+      .then((list) => {
+        if (!cancelled) setItems(list);
+      })
+      .catch((err) => {
+        if (!cancelled) showToast(translateError(err), 'error');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, targetUserId, user, mode, showToast]);
+
+  const handleToggle = async (target: FollowUser) => {
+    if (!user || busyId) return;
+    setBusyId(target.id);
+    try {
+      const next = await toggleFollowUser(user.id, target.id, target.is_following);
+      setItems((prev) =>
+        prev.map((u) => (u.id === target.id ? { ...u, is_following: next } : u))
+      );
+      onFollowChanged?.();
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+          />
+
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-neutral-200 shadow-2xl max-h-[82vh] flex flex-col"
+          >
+            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#141416]">
+                {mode === 'followers' ? 'Подписчики' : 'Подписки'}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Закрыть"
+                className="w-9 h-9 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto thin-scrollbar p-4 space-y-2">
+              {loading ? (
+                <div className="py-10 flex items-center justify-center gap-2 text-sm text-neutral-400">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Загрузка списка...</span>
+                </div>
+              ) : items.length === 0 ? (
+                <div className="py-10 text-center">
+                  <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center mx-auto mb-3">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <p className="text-sm font-semibold text-[#141416]">
+                    {mode === 'followers' ? 'Подписчиков пока нет' : 'Подписок пока нет'}
+                  </p>
+                </div>
+              ) : (
+                items.map((person) => (
+                  <div
+                    key={person.id}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-neutral-50 transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenProfile(person.id);
+                      }}
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <Avatar
+                        src={person.avatar_url}
+                        name={person.full_name}
+                        username={person.username}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#141416] truncate">
+                          {person.full_name}
+                        </p>
+                        {person.username && (
+                          <p className="text-xs font-mono text-neutral-500 truncate">
+                            @{person.username}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+
+                    {user?.id !== person.id && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggle(person)}
+                        disabled={busyId === person.id}
+                        className={`h-8 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                          person.is_following
+                            ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                            : 'bg-[#FF5238] text-white hover:bg-[#EB3B22]'
+                        }`}
+                      >
+                        {person.is_following ? (
+                          <>
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Подписка</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Подписаться</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
