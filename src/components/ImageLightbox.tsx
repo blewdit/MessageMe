@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { resolveMediaUrl } from '../lib/supabase';
 import { isSafeHttpUrl } from '../utils/validators';
 
 export function ImageLightbox({
@@ -21,7 +22,8 @@ export function ImageLightbox({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [src, onClose]);
 
-  const validSrc = isSafeHttpUrl(src) ? src : null;
+  const resolved = resolveMediaUrl(src);
+  const validSrc = isSafeHttpUrl(resolved) ? resolved : null;
 
   return (
     <AnimatePresence>

@@ -10,7 +10,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { resolveMediaUrl, supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
@@ -476,7 +476,8 @@ export function MessagesPage({
               ) : (
                 messages.map((msg) => {
                   const isMine = msg.sender_id === user?.id;
-                  const safeImg = isSafeHttpUrl(msg.image_url) ? msg.image_url : null;
+                  const resolvedImg = resolveMediaUrl(msg.image_url);
+                  const safeImg = isSafeHttpUrl(resolvedImg) ? resolvedImg : null;
 
                   return (
                     <div

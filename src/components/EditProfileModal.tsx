@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Camera, Check, Image as ImageIcon, Loader2, X } from 'lucide-react';
+import { resolveMediaUrl } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { isUsernameAvailable, updateProfile } from '../services/profilesService';
@@ -170,9 +171,12 @@ export function EditProfileModal({
   };
 
   const usernameMsg = username ? validateUsername(username) : null;
+  const resolvedCover = coverPreview?.startsWith('data:image/')
+    ? coverPreview
+    : resolveMediaUrl(coverPreview);
   const safeCover =
-    coverPreview && (coverPreview.startsWith('data:image/') || isSafeHttpUrl(coverPreview))
-      ? coverPreview
+    resolvedCover && (resolvedCover.startsWith('data:image/') || isSafeHttpUrl(resolvedCover))
+      ? resolvedCover
       : null;
 
   return (

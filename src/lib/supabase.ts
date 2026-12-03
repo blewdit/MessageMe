@@ -12,12 +12,61 @@ export const isSupabaseConfigured = Boolean(
     supabaseAnonKey.length > 20
 );
 
+function shouldUseVercelProxy(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app')) {
+    return false;
+  }
+  return supabaseUrl === 'https://gpkesgvrtwripfllexdh.supabase.co';
+}
+
+const proxiedFetch: typeof fetch = async (input, init) => {
+  if (!shouldUseVercelProxy()) {
+    return fetch(input, init);
+  }
+
+  const originalUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  if (!originalUrl.startsWith(supabaseUrl)) {
+    return fetch(input, init);
+  }
+
+  const proxiedUrl = `${window.location.origin}/supabase${originalUrl.slice(supabaseUrl.length)}`;
+
+  try {
+    const res =
+      input instanceof Request
+        ? await fetch(new Request(proxiedUrl, input), init)
+        : await fetch(proxiedUrl, init);
+
+    // Если хост не поддерживает /supabase rewrite (вернул HTML 404), пробуем прямой адрес
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 404 && contentType.includes('text/html')) {
+      return fetch(input, init);
+    }
+    return res;
+  } catch {
+    return fetch(input, init);
+  }
+};
+
+export function resolveMediaUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (shouldUseVercelProxy() && url.startsWith(supabaseUrl)) {
+    return `${window.location.origin}/supabase${url.slice(supabaseUrl.length)}`;
+  }
+  return url;
+}
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+      },
+      global: {
+        fetch: proxiedFetch,
       },
       realtime: {
         params: {

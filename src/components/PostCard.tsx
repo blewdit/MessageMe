@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { resolveMediaUrl } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { deletePost, togglePostLike, updatePost } from '../services/postsService';
@@ -52,7 +53,8 @@ export function PostCard({
   const isOwner = user?.id === post.author_id;
   const isEdited =
     new Date(post.updated_at).getTime() - new Date(post.created_at).getTime() > 5000;
-  const safeImageUrl = isSafeHttpUrl(post.image_url) ? post.image_url : null;
+  const resolvedImageUrl = resolveMediaUrl(post.image_url);
+  const safeImageUrl = isSafeHttpUrl(resolvedImageUrl) ? resolvedImageUrl : null;
 
   const handleToggleLike = async () => {
     if (!user || likePending) return;

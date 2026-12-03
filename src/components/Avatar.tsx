@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { resolveMediaUrl } from '../lib/supabase';
 import { getInitials } from '../utils/formatters';
 import { isSafeHttpUrl } from '../utils/validators';
 
@@ -20,7 +21,8 @@ const SIZE_CLASSES: Record<NonNullable<AvatarProps['size']>, string> = {
 
 export function Avatar({ src, name, username, size = 'md', className = '' }: AvatarProps) {
   const [failed, setFailed] = useState(false);
-  const validSrc = isSafeHttpUrl(src) && !failed ? src : null;
+  const resolved = resolveMediaUrl(src);
+  const validSrc = isSafeHttpUrl(resolved) && !failed ? resolved : null;
   const initials = getInitials(name, username);
 
   return (

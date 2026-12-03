@@ -9,6 +9,7 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
+import { resolveMediaUrl } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { fetchProfileById } from '../services/profilesService';
@@ -205,7 +206,8 @@ export function ProfilePage({
     );
   }
 
-  const safeCoverUrl = isSafeHttpUrl(profile.cover_url) ? profile.cover_url : null;
+  const resolvedCover = resolveMediaUrl(profile.cover_url);
+  const safeCoverUrl = isSafeHttpUrl(resolvedCover) ? resolvedCover : null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
