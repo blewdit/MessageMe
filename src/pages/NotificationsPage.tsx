@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Bell,
   CheckCheck,
@@ -149,7 +150,7 @@ export function NotificationsPage({
         </div>
       ) : (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
-          {items.map((item) => {
+          {items.map((item, idx) => {
             const Icon =
               item.type === 'follow'
                 ? UserPlus
@@ -173,8 +174,12 @@ export function NotificationsPage({
                       : 'отправил(а) вам личное сообщение';
 
             return (
-              <button
+              <motion.button
                 key={item.id}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: Math.min(idx * 0.025, 0.25), duration: 0.18 }}
+                whileTap={{ scale: 0.99 }}
                 type="button"
                 onClick={() => handleNotificationClick(item)}
                 className={`w-full p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
@@ -212,7 +217,7 @@ export function NotificationsPage({
                     Новое
                   </span>
                 )}
-              </button>
+              </motion.button>
             );
           })}
         </div>

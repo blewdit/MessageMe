@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   Heart,
@@ -188,7 +189,12 @@ export function PostCard({
 
   return (
     <>
-      <article className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 transition-colors hover:border-neutral-300/80 dark:hover:border-slate-700">
+      <motion.article
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 transition-colors hover:border-neutral-300/80 dark:hover:border-slate-700"
+      >
         {post.repost_of_id && (
           <div className="mb-2.5 flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-slate-400">
             <Repeat2 className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
@@ -252,38 +258,46 @@ export function PostCard({
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
-              {menuOpen && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                  <div className="absolute right-0 mt-1 w-48 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 shadow-lg py-1 z-20">
-                    {isOwner && (
+              <AnimatePresence>
+                {menuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.92, y: -4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.92, y: -4 }}
+                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                      className="absolute right-0 mt-1 w-48 origin-top-right rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 shadow-lg py-1 z-20"
+                    >
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setEditText(post.content);
+                            setEditing(true);
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Редактировать
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
                           setMenuOpen(false);
-                          setEditText(post.content);
-                          setEditing(true);
+                          setConfirmDeleteOpen(true);
                         }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 flex items-center gap-2 cursor-pointer"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Редактировать
+                        <Trash2 className="w-3.5 h-3.5" />
+                        {isOwner ? 'Удалить' : 'Удалить (модерация)'}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setConfirmDeleteOpen(true);
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 flex items-center gap-2 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      {isOwner ? 'Удалить' : 'Удалить (модерация)'}
-                    </button>
-                  </div>
-                </>
-              )}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
           )}
         </div>
@@ -417,7 +431,8 @@ export function PostCard({
         {/* Действия */}
         <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-1">
           <div className="flex items-center gap-1 sm:gap-2">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.92 }}
               type="button"
               onClick={handleToggleLike}
               disabled={likePending}
@@ -428,27 +443,35 @@ export function PostCard({
                   : 'text-neutral-600 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#141416] dark:hover:text-slate-100'
               }`}
             >
-              <Heart
-                className={`w-4 h-4 transition-transform active:scale-125 ${
-                  post.liked_by_me
-                    ? 'fill-[#FF5238] text-[#FF5238] dark:fill-blue-400 dark:text-blue-400'
-                    : ''
-                }`}
-              />
+              <motion.span
+                animate={post.liked_by_me ? { scale: [1, 1.38, 0.92, 1] } : { scale: 1 }}
+                transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                className="inline-flex"
+              >
+                <Heart
+                  className={`w-4 h-4 ${
+                    post.liked_by_me
+                      ? 'fill-[#FF5238] text-[#FF5238] dark:fill-blue-400 dark:text-blue-400'
+                      : ''
+                  }`}
+                />
+              </motion.span>
               <span>{post.likes_count}</span>
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
+              whileTap={{ scale: 0.94 }}
               type="button"
               onClick={() => onOpenComments(post)}
               className="min-h-[40px] px-2.5 sm:px-3 rounded-xl inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-neutral-600 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#141416] dark:hover:text-slate-100 transition-colors cursor-pointer tabular-nums"
             >
               <MessageCircle className="w-4 h-4" />
               <span>{post.comments_count}</span>
-            </button>
+            </motion.button>
 
             <div className="relative">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.94 }}
                 type="button"
                 onClick={() => setRepostMenuOpen((v) => !v)}
                 disabled={reposting}
@@ -461,52 +484,61 @@ export function PostCard({
                   <Repeat2 className="w-4 h-4" />
                 )}
                 <span>{post.reposts_count}</span>
-              </button>
+              </motion.button>
 
-              {repostMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setRepostMenuOpen(false)}
-                  />
-                  <div className="absolute left-0 bottom-11 w-52 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 shadow-xl py-1 z-20">
-                    <button
-                      type="button"
-                      onClick={handleInstantRepost}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              <AnimatePresence>
+                {repostMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setRepostMenuOpen(false)}
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9, y: 6 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.9, y: 6 }}
+                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                      className="absolute left-0 bottom-11 w-52 origin-bottom-left rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 shadow-xl py-1 z-20"
                     >
-                      <Repeat2 className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
-                      Репостнуть в ленту
-                    </button>
-                    {onOpenQuoteRepost && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setRepostMenuOpen(false);
-                          onOpenQuoteRepost(post);
-                        }}
+                        onClick={handleInstantRepost}
                         className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
                       >
-                        <Pencil className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
-                        С комментарием
+                        <Repeat2 className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
+                        Репостнуть в ленту
                       </button>
-                    )}
-                  </div>
-                </>
-              )}
+                      {onOpenQuoteRepost && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRepostMenuOpen(false);
+                            onOpenQuoteRepost(post);
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
+                          С комментарием
+                        </button>
+                      )}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.94 }}
             type="button"
             onClick={handleShare}
             className="min-h-[40px] px-2.5 sm:px-3 rounded-xl inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-neutral-500 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#141416] dark:hover:text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Share2 className="w-4 h-4" />
             <span className="hidden sm:inline">Поделиться</span>
-          </button>
+          </motion.button>
         </div>
-      </article>
+      </motion.article>
 
       <ConfirmModal
         open={confirmDeleteOpen}

@@ -23,6 +23,16 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, .font-display {
@@ -43,6 +53,17 @@
   }
 }
 
+/* Кроссбраузерный тонкий скроллбар (Edge, Yandex, Chrome, Firefox, Safari) */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 20, 22, 0.16) transparent;
+  overscroll-behavior-y: contain;
+}
+
+.dark .thin-scrollbar {
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+
 .thin-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -53,18 +74,31 @@
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(20, 20, 22, 0.14);
+  background-color: rgba(20, 20, 22, 0.16);
   border-radius: 9999px;
 }
 
 .dark .thin-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.25);
+  background-color: rgba(148, 163, 184, 0.28);
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(20, 20, 22, 0.25);
+  background-color: rgba(20, 20, 22, 0.28);
 }
 
 .dark .thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.42);
+  background-color: rgba(148, 163, 184, 0.45);
+}
+
+/* Деликатный фон полотна сообщений (вдохновлённый Telegram) */
+.chat-canvas-bg {
+  background-color: #f1f2f6;
+  background-image: radial-gradient(rgba(20, 20, 22, 0.055) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .chat-canvas-bg {
+  background-color: #070b14;
+  background-image: radial-gradient(rgba(59, 130, 246, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
 }

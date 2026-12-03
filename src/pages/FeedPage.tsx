@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowDownUp, Loader2, RefreshCw, Sparkles, UserCheck, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -186,24 +187,38 @@ export function FeedPage({
             <button
               type="button"
               onClick={() => setScope('all')}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`relative px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 scope === 'all'
-                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                  ? 'text-white'
                   : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
               }`}
             >
-              Все публикации
+              {scope === 'all' && (
+                <motion.span
+                  layoutId="feed-scope-pill"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-lg bg-[#FF5238] dark:bg-blue-600"
+                />
+              )}
+              <span className="relative z-10">Все публикации</span>
             </button>
             <button
               type="button"
               onClick={() => setScope('following')}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`relative px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 scope === 'following'
-                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                  ? 'text-white'
                   : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
               }`}
             >
-              Подписки
+              {scope === 'following' && (
+                <motion.span
+                  layoutId="feed-scope-pill"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-lg bg-[#FF5238] dark:bg-blue-600"
+                />
+              )}
+              <span className="relative z-10">Подписки</span>
             </button>
           </div>
 

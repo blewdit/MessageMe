@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Music, Pause, Play } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Music, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { resolveMediaUrl } from '../lib/supabase';
 import { isSafeHttpUrl } from '../utils/validators';
+import { getMediaVolume, setMediaVolume, subscribeVolumeChange } from '../utils/sound';
 
 interface AudioPlayerProps {
   src: string;
@@ -21,13 +23,30 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(() => getMediaVolume());
+  const [muted, setMuted] = useState(false);
 
   const resolved = resolveMediaUrl(src);
   const validSrc = isSafeHttpUrl(resolved) ? resolved : null;
 
   useEffect(() => {
+    return subscribeVolumeChange(() => {
+      setVolume(getMediaVolume());
+    });
+  }, []);
+
+  useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    audio.volume = muted ? 0 : volume;
+  }, [volume, muted]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    audio.volume = muted ? 0 : getMediaVolume();
+    (audio as HTMLAudioElement & { disableRemotePlayback?: boolean }).disableRemotePlayback = true;
 
     const onTimeUpdate = () => setCurrentTime(audio.currentTime);
     const onLoadedMetadata = () => setDuration(audio.duration || 0);
@@ -51,7 +70,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
     };
-  }, [validSrc]);
+  }, [validSrc, muted]);
 
   if (!validSrc) return null;
 
@@ -73,11 +92,18 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
     setCurrentTime(next);
   };
 
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(e.target.value);
+    setMuted(next === 0);
+    setVolume(next);
+    setMediaVolume(next);
+  };
+
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
     <div
-      className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-3 border transition-colors ${
+      className={`rounded-2xl px-3 py-2.5 flex items-center gap-2.5 border transition-colors ${
         inverted
           ? 'bg-white/15 border-white/20 text-white'
           : 'bg-[#F6F6F8] dark:bg-slate-800/80 border-neutral-200/80 dark:border-slate-700/80 text-[#141416] dark:text-slate-100'
@@ -85,11 +111,12 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
     >
       <audio ref={audioRef} src={validSrc} preload="metadata" />
 
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.9 }}
         onClick={togglePlay}
         aria-label={playing ? 'Пауза' : 'Воспроизвести MP3'}
-        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer ${
+        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
           inverted
             ? 'bg-white text-[#FF5238] dark:text-blue-600'
             : 'bg-[#FF5238] dark:bg-blue-600 text-white hover:bg-[#EB3B22] dark:hover:bg-blue-500'
@@ -100,7 +127,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
         ) : (
           <Play className="w-4 h-4 fill-current ml-0.5" />
         )}
-      </button>
+      </motion.button>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
@@ -123,29 +150,64 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
           </span>
         </div>
 
-        <div className="mt-1.5 relative flex items-center">
-          <div
-            className={`w-full h-1.5 rounded-full overflow-hidden ${
-              inverted ? 'bg-white/25' : 'bg-neutral-200 dark:bg-slate-700'
-            }`}
-          >
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="relative flex-1 flex items-center">
             <div
-              style={{ width: `${progressPct}%` }}
-              className={`h-full rounded-full transition-all duration-100 ${
-                inverted ? 'bg-white' : 'bg-[#FF5238] dark:bg-blue-500'
+              className={`w-full h-1.5 rounded-full overflow-hidden ${
+                inverted ? 'bg-white/25' : 'bg-neutral-200 dark:bg-slate-700'
+              }`}
+            >
+              <div
+                style={{ width: `${progressPct}%` }}
+                className={`h-full rounded-full transition-all duration-100 ${
+                  inverted ? 'bg-white' : 'bg-[#FF5238] dark:bg-blue-500'
+                }`}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={duration || 100}
+              step={0.1}
+              value={currentTime}
+              onChange={handleSeek}
+              aria-label="Перемотка аудио"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMuted((m) => !m)}
+              aria-label={muted ? 'Включить звук' : 'Выключить звук'}
+              className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                inverted
+                  ? 'text-white/80 hover:text-white'
+                  : 'text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
+              }`}
+            >
+              {muted || volume === 0 ? (
+                <VolumeX className="w-3.5 h-3.5" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={muted ? 0 : volume}
+              onChange={handleVolumeChange}
+              aria-label="Громкость аудио"
+              className={`w-14 h-1 rounded-lg cursor-pointer ${
+                inverted
+                  ? 'accent-white'
+                  : 'accent-[#FF5238] dark:accent-blue-500'
               }`}
             />
           </div>
-          <input
-            type="range"
-            min={0}
-            max={duration || 100}
-            step={0.1}
-            value={currentTime}
-            onChange={handleSeek}
-            aria-label="Перемотка аудио"
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          />
         </div>
       </div>
     </div>

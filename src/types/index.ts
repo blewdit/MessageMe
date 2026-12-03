@@ -31,6 +31,17 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface SavedAccount {
+  userId: string;
+  email: string;
+  fullName: string;
+  username: string | null;
+  avatarUrl: string | null;
+  accessToken: string;
+  refreshToken: string;
+  savedAt: number;
+}
+
 export interface ProfileStats {
   followersCount: number;
   followingCount: number;
@@ -101,6 +112,14 @@ export interface ConversationPreview {
   my_last_read_at: string;
 }
 
+export interface MessageReaction {
+  id: string;
+  message_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+}
+
 export interface Message {
   id: string;
   conversation_id: string;
@@ -110,6 +129,7 @@ export interface Message {
   audio_url: string | null;
   audio_title: string | null;
   created_at: string;
+  reactions?: MessageReaction[];
 }
 
 export type NotificationType = 'follow' | 'like' | 'comment' | 'message' | 'repost';
@@ -125,4 +145,17 @@ export interface AppNotification {
   is_read: boolean;
   created_at: string;
   actor: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+}
+
+export interface LiveVisualNotification {
+  id: string;
+  type: NotificationType;
+  actorId: string;
+  actorName: string;
+  actorAvatar: string | null;
+  actorUsername: string | null;
+  title: string;
+  body: string;
+  postId?: string | null;
+  conversationId?: string | null;
 }

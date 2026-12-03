@@ -132,7 +132,7 @@ export function OnboardingPage() {
           <BrandLogo size="md" />
           <button
             type="button"
-            onClick={signOut}
+            onClick={() => void signOut()}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />

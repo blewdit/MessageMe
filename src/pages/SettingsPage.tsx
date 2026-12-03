@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Bell,
   Check,
@@ -7,10 +8,12 @@ import {
   LogOut,
   Mail,
   Moon,
+  Music,
   Palette,
   Shield,
   Sun,
   User,
+  Users,
   Volume2,
 } from 'lucide-react';
 import { requireSupabase } from '../lib/supabase';
@@ -23,13 +26,31 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { translateError } from '../utils/errors';
 import { validatePassword } from '../utils/validators';
 import {
+  getMediaVolume,
+  getSoundVolume,
   isSoundEnabled,
   playNotificationSound,
+  setMediaVolume,
   setSoundEnabled,
+  setSoundVolume,
 } from '../utils/sound';
 
-export function SettingsPage() {
-  const { user, profile, setProfileState, signOut } = useAuth();
+interface SettingsPageProps {
+  onOpenAccountSwitcher: () => void;
+}
+
+export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
+  const {
+    user,
+    profile,
+    rememberMe,
+    savedAccounts,
+    askAccountOnStart,
+    setRememberMe,
+    setAskAccountOnStart,
+    setProfileState,
+    signOut,
+  } = useAuth();
   const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
 
@@ -40,7 +61,10 @@ export function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
+
   const [soundsOn, setSoundsOn] = useState(() => isSoundEnabled());
+  const [notifVolume, setNotifVolume] = useState(() => getSoundVolume());
+  const [playerVolume, setPlayerVolume] = useState(() => getMediaVolume());
 
   if (!user || !profile) return null;
 
@@ -49,11 +73,23 @@ export function SettingsPage() {
     setSoundsOn(next);
     setSoundEnabled(next);
     if (next) {
-      playNotificationSound(true);
+      playNotificationSound(true, notifVolume);
       showToast('Звуковые уведомления включены', 'success');
     } else {
       showToast('Звуковые уведомления выключены', 'info');
     }
+  };
+
+  const handleNotifVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(e.target.value);
+    setNotifVolume(next);
+    setSoundVolume(next);
+  };
+
+  const handlePlayerVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(e.target.value);
+    setPlayerVolume(next);
+    setMediaVolume(next);
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -141,7 +177,7 @@ export function SettingsPage() {
       <div>
         <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">Настройки</h1>
         <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
-          Оформление, звук, управление профилем и уведомлениями
+          Оформление, громкость, твинк-аккаунты и уведомления
         </p>
       </div>
 
@@ -153,7 +189,8 @@ export function SettingsPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
+          <motion.button
+            whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => setTheme('light')}
             className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
@@ -173,9 +210,10 @@ export function SettingsPage() {
                 Чистый светлый фон и коралловый акцент
               </p>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => setTheme('dark')}
             className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
@@ -195,7 +233,222 @@ export function SettingsPage() {
                 Глубокий тёмный фон с синим акцентом
               </p>
             </div>
-          </button>
+          </motion.button>
+        </div>
+      </section>
+
+      {/* Мультиаккаунт (Твинки) и сессия */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+            <Users className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+            <span>Аккаунты и твинки ({savedAccounts.length})</span>
+          </div>
+
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            type="button"
+            onClick={onOpenAccountSwitcher}
+            className="h-9 px-3.5 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold cursor-pointer"
+          >
+            Переключить / Добавить твинк
+          </motion.button>
+        </div>
+
+        <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+          <div className="py-3 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                Запомнить меня
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                Сохранять вход в этот аккаунт после закрытия сайта для быстрого доступа
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={rememberMe}
+              onClick={() => {
+                const next = !rememberMe;
+                setRememberMe(next);
+                showToast(
+                  next ? 'Аккаунт сохранён для быстрого входа' : 'Сессия только на текущий визит',
+                  'info'
+                );
+              }}
+              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
+                rememberMe
+                  ? 'bg-[#FF5238] dark:bg-blue-600'
+                  : 'bg-neutral-300 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                  rememberMe ? 'translate-x-5.5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="py-3 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                Спрашивать выбор аккаунта при входе
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                Если добавлено 2 и более аккаунта, уточнять профиль при открытии сайта
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={askAccountOnStart}
+              onClick={() => setAskAccountOnStart(!askAccountOnStart)}
+              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
+                askAccountOnStart
+                  ? 'bg-[#FF5238] dark:bg-blue-600'
+                  : 'bg-neutral-300 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                  askAccountOnStart ? 'translate-x-5.5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Уведомления, звуки и громкость */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+            <Bell className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+            <span>Уведомления и громкость</span>
+          </div>
+
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            type="button"
+            onClick={() => playNotificationSound(true, notifVolume)}
+            className="h-8 px-3 rounded-lg bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Проверить звук</span>
+          </motion.button>
+        </div>
+
+        <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+          <div className="py-3 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                Звуковые сигналы
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                Воспроизводить звук при новых уведомлениях и сообщениях
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundsOn}
+              onClick={handleToggleSound}
+              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
+                soundsOn
+                  ? 'bg-[#FF5238] dark:bg-blue-600'
+                  : 'bg-neutral-300 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                  soundsOn ? 'translate-x-5.5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Регулятор громкости уведомлений */}
+          <div className="py-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#141416] dark:text-slate-100">
+                <Volume2 className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+                <span>Громкость уведомлений</span>
+              </div>
+              <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-slate-400 tabular-nums">
+                {Math.round(notifVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={notifVolume}
+              onChange={handleNotifVolumeChange}
+              onMouseUp={() => playNotificationSound(true, notifVolume)}
+              onTouchEnd={() => playNotificationSound(true, notifVolume)}
+              aria-label="Громкость уведомлений"
+              className="w-full h-2 rounded-lg accent-[#FF5238] dark:accent-blue-500 cursor-pointer"
+            />
+          </div>
+
+          {/* Регулятор громкости MP3 плеера */}
+          <div className="py-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#141416] dark:text-slate-100">
+                <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+                <span>Громкость MP3-плеера</span>
+              </div>
+              <span className="text-xs font-mono font-semibold text-neutral-500 dark:text-slate-400 tabular-nums">
+                {Math.round(playerVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={playerVolume}
+              onChange={handlePlayerVolumeChange}
+              aria-label="Громкость MP3-плеера"
+              className="w-full h-2 rounded-lg accent-[#FF5238] dark:accent-blue-500 cursor-pointer"
+            />
+          </div>
+
+          {notificationItems.map((item) => {
+            const enabled = profile[item.key];
+            return (
+              <div key={item.key} className="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                    {item.subtitle}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={enabled}
+                  onClick={() => handleTogglePref(item.key)}
+                  className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
+                    enabled
+                      ? 'bg-[#FF5238] dark:bg-blue-600'
+                      : 'bg-neutral-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                      enabled ? 'translate-x-5.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -203,7 +456,7 @@ export function SettingsPage() {
       <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
           <User className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
-          <span>Аккаунт</span>
+          <span>Профиль и пароль</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-neutral-100 dark:border-slate-800">
@@ -262,88 +515,6 @@ export function SettingsPage() {
         </form>
       </section>
 
-      {/* Уведомления и звуки */}
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
-            <Bell className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
-            <span>Уведомления и звуки</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => playNotificationSound(true)}
-            className="h-8 px-3 rounded-lg bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Volume2 className="w-3.5 h-3.5" />
-            <span>Проверить звук</span>
-          </button>
-        </div>
-
-        <div className="divide-y divide-neutral-100 dark:divide-slate-800">
-          <div className="py-3 flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
-                Звуковые сигналы
-              </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
-                Воспроизводить звук при новых уведомлениях и сообщениях
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={soundsOn}
-              onClick={handleToggleSound}
-              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                soundsOn
-                  ? 'bg-[#FF5238] dark:bg-blue-600'
-                  : 'bg-neutral-300 dark:bg-slate-700'
-              }`}
-            >
-              <span
-                className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                  soundsOn ? 'translate-x-5.5' : 'translate-x-0.5'
-                }`}
-              />
-            </button>
-          </div>
-
-          {notificationItems.map((item) => {
-            const enabled = profile[item.key];
-            return (
-              <div key={item.key} className="py-3 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
-                    {item.title}
-                  </p>
-                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
-                    {item.subtitle}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  onClick={() => handleTogglePref(item.key)}
-                  className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                    enabled
-                      ? 'bg-[#FF5238] dark:bg-blue-600'
-                      : 'bg-neutral-300 dark:bg-slate-700'
-                  }`}
-                >
-                  <span
-                    className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                      enabled ? 'translate-x-5.5' : 'translate-x-0.5'
-                    }`}
-                  />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Безопасность и выход */}
       <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
@@ -353,7 +524,7 @@ export function SettingsPage() {
           <div>
             <p className="text-sm font-bold text-[#141416] dark:text-slate-100">Выход из сессии</p>
             <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
-              Завершить текущий сеанс работы в браузере
+              Завершить текущий сеанс (вы можете сохранить быстрый вход)
             </p>
           </div>
         </div>
@@ -378,10 +549,14 @@ export function SettingsPage() {
       <ConfirmModal
         open={confirmSignOut}
         title="Выйти из аккаунта?"
-        description="Вы всегда сможете снова войти по электронной почте и паролю."
+        description={
+          rememberMe
+            ? 'Ваш аккаунт останется в списке быстрого входа — вы сможете вернуться в один клик.'
+            : 'Сеанс работы на этом устройстве будет завершён.'
+        }
         confirmLabel="Выйти"
         danger={false}
-        onConfirm={signOut}
+        onConfirm={() => signOut({ forgetAccount: !rememberMe })}
         onCancel={() => setConfirmSignOut(false)}
       />
     </div>

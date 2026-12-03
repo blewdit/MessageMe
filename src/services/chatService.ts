@@ -1,5 +1,5 @@
 import { requireSupabase } from '../lib/supabase';
-import type { ConversationPreview, Message } from '../types';
+import type { ConversationPreview, Message, MessageReaction } from '../types';
 
 export async function getOrCreateDirectConversation(targetUserId: string): Promise<string> {
   const supabase = requireSupabase();
@@ -120,7 +120,34 @@ export async function fetchMessages(conversationId: string): Promise<Message[]> 
     .order('created_at', { ascending: true });
 
   if (error) throw error;
-  return (data || []) as Message[];
+  const rows = (data || []) as Message[];
+  if (rows.length === 0) return [];
+
+  // Подгружаем реакции; если таблица ещё не создана в БД, не ломаем загрузку переписки
+  const msgIds = rows.map((m) => m.id);
+  const reactionsByMsg = new Map<string, MessageReaction[]>();
+  try {
+    const { data: reactionsData, error: reactErr } = await supabase
+      .from('message_reactions')
+      .select('id, message_id, user_id, emoji, created_at')
+      .in('message_id', msgIds)
+      .order('created_at', { ascending: true });
+
+    if (!reactErr && reactionsData) {
+      for (const r of reactionsData as MessageReaction[]) {
+        const list = reactionsByMsg.get(r.message_id) || [];
+        list.push(r);
+        reactionsByMsg.set(r.message_id, list);
+      }
+    }
+  } catch {
+    // ignore if migration_v3 not yet executed
+  }
+
+  return rows.map((m) => ({
+    ...m,
+    reactions: reactionsByMsg.get(m.id) || [],
+  }));
 }
 
 export async function sendMessage(params: {
@@ -155,7 +182,39 @@ export async function sendMessage(params: {
     .single();
 
   if (error) throw error;
-  return data as Message;
+  return { ...(data as Message), reactions: [] };
+}
+
+export async function toggleMessageReaction(params: {
+  messageId: string;
+  userId: string;
+  emoji: string;
+  hasReacted: boolean;
+}): Promise<MessageReaction | null> {
+  const supabase = requireSupabase();
+  if (params.hasReacted) {
+    const { error } = await supabase
+      .from('message_reactions')
+      .delete()
+      .eq('message_id', params.messageId)
+      .eq('user_id', params.userId)
+      .eq('emoji', params.emoji);
+    if (error) throw error;
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from('message_reactions')
+    .insert({
+      message_id: params.messageId,
+      user_id: params.userId,
+      emoji: params.emoji,
+    })
+    .select('id, message_id, user_id, emoji, created_at')
+    .single();
+
+  if (error) throw error;
+  return data as MessageReaction;
 }
 
 export async function markConversationRead(

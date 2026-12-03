@@ -31,6 +31,86 @@ export const isSupabaseConfigured = Boolean(
     supabaseAnonKey.length > 20
 );
 
+const REMEMBER_ME_KEY = 'messageme_remember_me';
+const memoryStorage = new Map<string, string>();
+
+export function getRememberMePreference(): boolean {
+  try {
+    const val = window.localStorage.getItem(REMEMBER_ME_KEY);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setRememberMePreference(remember: boolean): void {
+  try {
+    window.localStorage.setItem(REMEMBER_ME_KEY, String(remember));
+    if (!remember) {
+      // Переносим активный токен в sessionStorage и очищаем из localStorage
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+          const val = window.localStorage.getItem(key);
+          if (val !== null) {
+            window.sessionStorage.setItem(key, val);
+          }
+          window.localStorage.removeItem(key);
+        }
+      }
+    }
+  } catch {
+    // Игнорируем ограничения приватного режима Edge/Yandex
+  }
+}
+
+/**
+ * Безопасный адаптер хранилища для всех браузеров (включая строгую защиту
+ * отслеживания в Microsoft Edge, Яндекс Браузере и режим Инкогнито).
+ */
+const safeAuthStorage = {
+  getItem(key: string): string | null {
+    try {
+      const remember = getRememberMePreference();
+      if (remember) {
+        const localVal = window.localStorage.getItem(key);
+        if (localVal !== null) return localVal;
+      }
+      const sessVal = window.sessionStorage.getItem(key);
+      if (sessVal !== null) return sessVal;
+      if (!remember) {
+        return window.localStorage.getItem(key) ?? memoryStorage.get(key) ?? null;
+      }
+      return memoryStorage.get(key) ?? null;
+    } catch {
+      return memoryStorage.get(key) ?? null;
+    }
+  },
+  setItem(key: string, value: string): void {
+    memoryStorage.set(key, value);
+    try {
+      if (getRememberMePreference()) {
+        window.localStorage.setItem(key, value);
+        window.sessionStorage.removeItem(key);
+      } else {
+        window.sessionStorage.setItem(key, value);
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Откат в память если localStorage/sessionStorage заблокированы политикой браузера
+    }
+  },
+  removeItem(key: string): void {
+    memoryStorage.delete(key);
+    try {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+  },
+};
+
 function shouldUseVercelProxy(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname;
@@ -40,9 +120,40 @@ function shouldUseVercelProxy(): boolean {
   return supabaseUrl === 'https://gpkesgvrtwripfllexdh.supabase.co';
 }
 
+async function fetchWithTimeout(
+  url: RequestInfo | URL,
+  init?: RequestInit,
+  timeoutMs = 15000
+): Promise<Response> {
+  if (typeof AbortController === 'undefined') {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const externalSignal = init?.signal;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
 const proxiedFetch: typeof fetch = async (input, init) => {
   if (!shouldUseVercelProxy()) {
-    return fetch(input, init);
+    return fetchWithTimeout(input, init);
   }
 
   const originalUrl =
@@ -51,26 +162,28 @@ const proxiedFetch: typeof fetch = async (input, init) => {
       : input instanceof URL
         ? input.toString()
         : input.url;
+
   if (!originalUrl.startsWith(supabaseUrl)) {
-    return fetch(input, init);
+    return fetchWithTimeout(input, init);
   }
 
   const proxiedUrl = `${window.location.origin}/supabase${originalUrl.slice(supabaseUrl.length)}`;
 
-  try {
-    const res =
-      input instanceof Request
-        ? await fetch(new Request(proxiedUrl, input), init)
-        : await fetch(proxiedUrl, init);
+  // Клонируем Request ДО чтения body, чтобы fallback в catch не упал в Edge с "body already used"
+  const backupInput = input instanceof Request ? input.clone() : input;
 
-    // Если хост не поддерживает /supabase rewrite (вернул HTML 404), пробуем прямой адрес
+  try {
+    const reqTarget =
+      input instanceof Request ? new Request(proxiedUrl, input) : proxiedUrl;
+    const res = await fetchWithTimeout(reqTarget, init);
+
     const contentType = res.headers.get('content-type') || '';
     if (res.status === 404 && contentType.includes('text/html')) {
-      return fetch(input, init);
+      return fetchWithTimeout(backupInput, init);
     }
     return res;
   } catch {
-    return fetch(input, init);
+    return fetchWithTimeout(backupInput, init);
   }
 };
 
@@ -88,11 +201,18 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        storage: safeAuthStorage,
+        // Отключаем navigator.locks чтобы избежать дедлоков и ребутов в Microsoft Edge / Яндекс Браузере
+        lock: async <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> =>
+          await fn(),
       },
       global: {
         fetch: proxiedFetch,
       },
       realtime: {
+        timeout: 15000,
+        heartbeatIntervalMs: 25000,
+        reconnectAfterMs: (tries: number) => Math.min(2000 * Math.pow(2, tries), 30000),
         params: {
           eventsPerSecond: 10,
         },

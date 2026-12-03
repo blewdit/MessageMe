@@ -119,6 +119,16 @@ CREATE TABLE IF NOT EXISTS public.messages (
   CONSTRAINT messages_content_length CHECK (char_length(content) <= 4000)
 );
 
+-- Реакции (эмоции) на сообщения
+CREATE TABLE IF NOT EXISTS public.message_reactions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  message_id uuid NOT NULL REFERENCES public.messages(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  emoji text NOT NULL CHECK (char_length(trim(emoji)) BETWEEN 1 AND 16),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT message_reactions_unique UNIQUE (message_id, user_id, emoji)
+);
+
 -- Уведомления
 CREATE TABLE IF NOT EXISTS public.notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -150,6 +160,8 @@ CREATE INDEX IF NOT EXISTS idx_conv_members_conv ON public.conversation_members 
 CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON public.messages (conversation_id, created_at ASC);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON public.notifications (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_unread ON public.notifications (user_id, is_read) WHERE is_read = false;
+CREATE INDEX IF NOT EXISTS idx_message_reactions_msg ON public.message_reactions (message_id);
+CREATE INDEX IF NOT EXISTS idx_message_reactions_user ON public.message_reactions (user_id);
 
 -- ----------------------------------------------------------------------------
 -- 3. ФУНКЦИИ И ТРИГГЕРЫ
@@ -511,6 +523,7 @@ ALTER TABLE public.follows ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversation_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.message_reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "profiles_select_authenticated" ON public.profiles;
@@ -626,6 +639,37 @@ CREATE POLICY "messages_insert_member"
     AND public.is_conversation_member(conversation_id, auth.uid())
   );
 
+ALTER TABLE public.message_reactions REPLICA IDENTITY FULL;
+
+DROP POLICY IF EXISTS "message_reactions_select_member" ON public.message_reactions;
+CREATE POLICY "message_reactions_select_member"
+  ON public.message_reactions FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.messages m
+      WHERE m.id = message_id
+        AND public.is_conversation_member(m.conversation_id, auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "message_reactions_insert_member" ON public.message_reactions;
+CREATE POLICY "message_reactions_insert_member"
+  ON public.message_reactions FOR INSERT TO authenticated
+  WITH CHECK (
+    auth.uid() = user_id
+    AND public.is_not_banned(auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.messages m
+      WHERE m.id = message_id
+        AND public.is_conversation_member(m.conversation_id, auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "message_reactions_delete_own" ON public.message_reactions;
+CREATE POLICY "message_reactions_delete_own"
+  ON public.message_reactions FOR DELETE TO authenticated
+  USING (auth.uid() = user_id);
+
 DROP POLICY IF EXISTS "notifications_select_own" ON public.notifications;
 CREATE POLICY "notifications_select_own"
   ON public.notifications FOR SELECT TO authenticated USING (auth.uid() = user_id);
@@ -702,5 +746,12 @@ BEGIN
     WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'posts'
   ) THEN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.posts;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'message_reactions'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.message_reactions;
   END IF;
 END $$;

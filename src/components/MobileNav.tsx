@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   Home,
@@ -9,6 +10,7 @@ import {
   Shield,
   Sun,
   User,
+  Users,
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import type { AppRoute } from '../types';
@@ -24,12 +26,16 @@ interface MobileNavProps {
 
 export function MobileTopBar({
   isAdmin,
+  savedAccountsCount,
   onNavigate,
   onOpenComposer,
+  onOpenAccountSwitcher,
 }: {
   isAdmin: boolean;
+  savedAccountsCount: number;
   onNavigate: (route: AppRoute) => void;
   onOpenComposer: () => void;
+  onOpenAccountSwitcher: () => void;
 }) {
   const { isDark, toggleTheme } = useTheme();
 
@@ -43,15 +49,28 @@ export function MobileTopBar({
         <BrandLogo size="sm" />
       </button>
 
-      <div className="flex items-center gap-1">
-        <button
+      <div className="flex items-center gap-0.5">
+        <motion.button
+          whileTap={{ scale: 0.94 }}
           type="button"
           onClick={onOpenComposer}
           aria-label="Создать запись"
-          className="h-9 px-3 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="h-9 px-3 mr-1 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           <PenSquare className="w-3.5 h-3.5" />
           <span>Пост</span>
+        </motion.button>
+
+        <button
+          type="button"
+          onClick={onOpenAccountSwitcher}
+          aria-label="Аккаунты и твинки"
+          className="relative w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+        >
+          <Users className="w-4 h-4" />
+          {savedAccountsCount > 1 && (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF5238] dark:bg-blue-500" />
+          )}
         </button>
 
         {isAdmin && (
@@ -115,8 +134,9 @@ export function MobileBottomNav({
         const Icon = item.icon;
         const active = currentRoute === item.id;
         return (
-          <button
+          <motion.button
             key={item.id}
+            whileTap={{ scale: 0.9 }}
             type="button"
             onClick={() => onNavigate(item.id)}
             className={`relative flex flex-col items-center justify-center min-h-[44px] h-full gap-0.5 cursor-pointer transition-colors ${
@@ -125,16 +145,31 @@ export function MobileBottomNav({
                 : 'text-neutral-500 dark:text-slate-400'
             }`}
           >
+            {active && (
+              <motion.span
+                layoutId="mobile-bottom-indicator"
+                transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                className="absolute top-0 w-8 h-0.5 rounded-full bg-[#FF5238] dark:bg-blue-400"
+              />
+            )}
             <div className="relative">
               <Icon className="w-5 h-5" strokeWidth={active ? 2.3 : 1.8} />
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className="absolute -top-1 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#FF5238] dark:bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
-                  {item.badge > 9 ? '9+' : item.badge}
-                </span>
-              )}
+              <AnimatePresence>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <motion.span
+                    initial={{ scale: 0.4, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.4, opacity: 0 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                    className="absolute -top-1 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#FF5238] dark:bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums"
+                  >
+                    {item.badge > 9 ? '9+' : item.badge}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
             <span className="text-[10px] font-medium leading-none">{item.label}</span>
-          </button>
+          </motion.button>
         );
       })}
     </nav>
