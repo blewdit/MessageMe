@@ -1,7 +1,26 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
-const supabaseUrl = rawUrl.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+function normalizeSupabaseUrl(raw: string): string {
+  let value = raw.trim();
+  try {
+    const parsed = new URL(value);
+    if (
+      (parsed.hostname === 'www.google.com' || parsed.hostname === 'google.com') &&
+      parsed.pathname === '/url'
+    ) {
+      const target = parsed.searchParams.get('q') || parsed.searchParams.get('url');
+      if (target) {
+        value = target.trim();
+      }
+    }
+  } catch {
+    // Оставляем исходное значение, если URL не распарсился
+  }
+  return value.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+}
+
+const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || '';
+const supabaseUrl = normalizeSupabaseUrl(rawUrl);
 const supabaseAnonKey =
   (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
 
@@ -26,7 +45,12 @@ const proxiedFetch: typeof fetch = async (input, init) => {
     return fetch(input, init);
   }
 
-  const originalUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  const originalUrl =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
   if (!originalUrl.startsWith(supabaseUrl)) {
     return fetch(input, init);
   }
