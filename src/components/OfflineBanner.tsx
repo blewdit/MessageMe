@@ -24,9 +24,9 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="bg-[#141416] text-white px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 z-50"
+      className="bg-[#141416] dark:bg-slate-900 dark:border-b dark:border-slate-800 text-white px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 z-50"
     >
-      <WifiOff className="w-3.5 h-3.5 text-[#FF7A2F]" aria-hidden="true" />
+      <WifiOff className="w-3.5 h-3.5 text-[#FF7A2F] dark:text-blue-400" aria-hidden="true" />
       <span>Нет подключения к интернету. Некоторые действия временно недоступны.</span>
     </div>
   );

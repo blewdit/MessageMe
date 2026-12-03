@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, CheckCheck, Heart, Loader2, MessageCircle, MessageSquare, UserPlus } from 'lucide-react';
+import {
+  Bell,
+  CheckCheck,
+  Heart,
+  Loader2,
+  MessageCircle,
+  MessageSquare,
+  Repeat2,
+  UserPlus,
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
@@ -78,7 +87,10 @@ export function NotificationsPage({
 
     if (item.type === 'follow') {
       onOpenProfile(item.actor_id);
-    } else if ((item.type === 'like' || item.type === 'comment') && item.post_id) {
+    } else if (
+      (item.type === 'like' || item.type === 'comment' || item.type === 'repost') &&
+      item.post_id
+    ) {
       onOpenPostById(item.post_id);
     } else if (item.type === 'message' && item.conversation_id) {
       onOpenConversation(item.conversation_id);
@@ -88,11 +100,13 @@ export function NotificationsPage({
   const unreadCount = items.filter((n) => !n.is_read).length;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#141416]">Уведомления</h1>
-          <p className="text-sm text-neutral-500 mt-0.5">
+          <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">
+            Уведомления
+          </h1>
+          <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
             {unreadCount > 0
               ? `Непрочитанных событий: ${unreadCount}`
               : 'Все события прочитаны'}
@@ -104,12 +118,12 @@ export function NotificationsPage({
             type="button"
             onClick={handleMarkAll}
             disabled={markingAll}
-            className="h-9 px-3.5 rounded-xl bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-[#141416] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-800 text-xs font-semibold text-[#141416] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             {markingAll ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <CheckCheck className="w-4 h-4 text-[#FF5238]" />
+              <CheckCheck className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
             )}
             <span>Прочитать все</span>
           </button>
@@ -117,22 +131,24 @@ export function NotificationsPage({
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-neutral-200/80 p-8 flex items-center justify-center gap-2 text-sm text-neutral-400">
-          <Loader2 className="w-4 h-4 animate-spin text-[#FF5238]" />
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-8 flex items-center justify-center gap-2 text-sm text-neutral-400 dark:text-slate-500">
+          <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Загрузка уведомлений...</span>
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-neutral-200/80 p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-12 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
             <Bell className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-[#141416]">Уведомлений пока нет</h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            Здесь появятся новые подписчики, лайки, комментарии и личные сообщения.
+          <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+            Уведомлений пока нет
+          </h2>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-slate-400">
+            Здесь появятся новые подписчики, лайки, репосты, комментарии и личные сообщения.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-neutral-200/80 divide-y divide-neutral-100 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
           {items.map((item) => {
             const Icon =
               item.type === 'follow'
@@ -141,7 +157,9 @@ export function NotificationsPage({
                   ? Heart
                   : item.type === 'comment'
                     ? MessageSquare
-                    : MessageCircle;
+                    : item.type === 'repost'
+                      ? Repeat2
+                      : MessageCircle;
 
             const actionLabel =
               item.type === 'follow'
@@ -150,7 +168,9 @@ export function NotificationsPage({
                   ? 'оценил(а) вашу публикацию'
                   : item.type === 'comment'
                     ? 'прокомментировал(а) вашу публикацию'
-                    : 'отправил(а) вам личное сообщение';
+                    : item.type === 'repost'
+                      ? 'поделился(-ась) вашей публикацией'
+                      : 'отправил(а) вам личное сообщение';
 
             return (
               <button
@@ -159,8 +179,8 @@ export function NotificationsPage({
                 onClick={() => handleNotificationClick(item)}
                 className={`w-full p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                   item.is_read
-                    ? 'hover:bg-neutral-50'
-                    : 'bg-[#FFF2EF]/45 hover:bg-[#FFF2EF]/70'
+                    ? 'hover:bg-neutral-50 dark:hover:bg-slate-800/60'
+                    : 'bg-[#FFF2EF]/45 hover:bg-[#FFF2EF]/70 dark:bg-blue-950/35 dark:hover:bg-blue-950/55'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -171,24 +191,24 @@ export function NotificationsPage({
                       username={item.actor?.username}
                       size="md"
                     />
-                    <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white border border-neutral-200 flex items-center justify-center text-[#FF5238]">
+                    <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 flex items-center justify-center text-[#FF5238] dark:text-blue-400">
                       <Icon className="w-3 h-3" />
                     </span>
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-sm text-[#141416] leading-snug">
+                    <p className="text-sm text-[#141416] dark:text-slate-100 leading-snug">
                       <span className="font-bold">{item.actor?.full_name || 'Пользователь'}</span>{' '}
-                      <span className="text-neutral-600">{actionLabel}</span>
+                      <span className="text-neutral-600 dark:text-slate-300">{actionLabel}</span>
                     </p>
-                    <p className="text-xs text-neutral-400 mt-0.5">
+                    <p className="text-xs text-neutral-400 dark:text-slate-500 mt-0.5">
                       {formatRelativeTime(item.created_at)}
                     </p>
                   </div>
                 </div>
 
                 {!item.is_read && (
-                  <span className="text-[11px] font-semibold text-[#FF5238] shrink-0">
+                  <span className="text-[11px] font-semibold text-[#FF5238] dark:text-blue-400 shrink-0">
                     Новое
                   </span>
                 )}

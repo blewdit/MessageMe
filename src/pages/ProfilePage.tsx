@@ -33,6 +33,7 @@ interface ProfilePageProps {
   onOpenProfile: (userId: string) => void;
   onOpenComments: (post: Post) => void;
   onOpenImage: (url: string) => void;
+  onOpenQuoteRepost: (post: Post) => void;
   onStartChat: (conversationId: string) => void;
   commentDelta?: { postId: string; delta: number; seq: number } | null;
 }
@@ -43,6 +44,7 @@ export function ProfilePage({
   onOpenProfile,
   onOpenComments,
   onOpenImage,
+  onOpenQuoteRepost,
   onStartChat,
   commentDelta,
 }: ProfilePageProps) {
@@ -182,7 +184,7 @@ export function ProfilePage({
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-5 sm:py-6 space-y-5">
         <ProfileSkeleton />
         <PostSkeleton />
       </div>
@@ -192,12 +194,14 @@ export function ProfilePage({
   if (!profile) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-center">
-        <p className="text-base font-bold text-[#141416]">Пользователь не найден</p>
+        <p className="text-base font-bold text-[#141416] dark:text-slate-100">
+          Пользователь не найден
+        </p>
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] text-white text-sm font-semibold cursor-pointer"
+            className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-sm font-semibold cursor-pointer"
           >
             Вернуться назад
           </button>
@@ -210,12 +214,12 @@ export function ProfilePage({
   const safeCoverUrl = isSafeHttpUrl(resolvedCover) ? resolvedCover : null;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
       {onBack && (
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-[#141416] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Назад</span>
@@ -223,9 +227,9 @@ export function ProfilePage({
       )}
 
       {/* Карточка профиля */}
-      <section className="bg-white rounded-3xl border border-neutral-200/80 overflow-hidden">
+      <section className="bg-white dark:bg-slate-900 rounded-3xl border border-neutral-200/80 dark:border-slate-800 overflow-hidden">
         {/* Обложка */}
-        <div className="h-40 sm:h-52 bg-gradient-to-r from-[#FF5238] via-[#FF7A2F] to-[#FFA05C] relative">
+        <div className="h-36 sm:h-52 bg-gradient-to-r from-[#FF5238] via-[#FF7A2F] to-[#FFA05C] dark:from-blue-700 dark:via-blue-600 dark:to-indigo-600 relative">
           {safeCoverUrl && (
             <img
               src={safeCoverUrl}
@@ -237,14 +241,14 @@ export function ProfilePage({
           )}
         </div>
 
-        <div className="px-5 sm:px-7 pb-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 -mt-12 sm:-mt-14 relative z-10">
+        <div className="px-4 sm:px-7 pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4 -mt-12 sm:-mt-14 relative z-10">
             <button
               type="button"
               onClick={() => {
                 if (isSafeHttpUrl(profile.avatar_url)) onOpenImage(profile.avatar_url);
               }}
-              className={`rounded-full border-4 border-white shadow-md bg-white ${
+              className={`rounded-full border-4 border-white dark:border-slate-900 shadow-md bg-white dark:bg-slate-900 ${
                 isSafeHttpUrl(profile.avatar_url) ? 'cursor-zoom-in' : 'cursor-default'
               }`}
             >
@@ -256,14 +260,14 @@ export function ProfilePage({
               />
             </button>
 
-            <div className="flex items-center gap-2.5 pt-2">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               {isOwnProfile ? (
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(true)}
-                  className="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-sm font-semibold text-[#141416] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-10 px-4 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-700 text-sm font-semibold text-[#141416] dark:text-slate-100 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Pencil className="w-4 h-4 text-[#FF5238]" />
+                  <Pencil className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                   <span>Редактировать профиль</span>
                 </button>
               ) : (
@@ -272,12 +276,12 @@ export function ProfilePage({
                     type="button"
                     onClick={handleMessageClick}
                     disabled={chatBusy}
-                    className="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-sm font-semibold text-[#141416] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    className="h-10 px-4 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-700 text-sm font-semibold text-[#141416] dark:text-slate-100 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     {chatBusy ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <MessageCircle className="w-4 h-4 text-[#FF5238]" />
+                      <MessageCircle className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                     )}
                     <span>Написать</span>
                   </button>
@@ -288,8 +292,8 @@ export function ProfilePage({
                     disabled={followBusy}
                     className={`h-10 px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                       stats.isFollowing
-                        ? 'bg-neutral-100 text-[#141416] hover:bg-neutral-200'
-                        : 'bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] text-white'
+                        ? 'bg-neutral-100 text-[#141416] hover:bg-neutral-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+                        : 'bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white'
                     }`}
                   >
                     {followBusy ? (
@@ -307,47 +311,57 @@ export function ProfilePage({
           </div>
 
           <div className="mt-4">
-            <h1 className="text-2xl font-extrabold text-[#141416]">{profile.full_name}</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#141416] dark:text-slate-100">
+              {profile.full_name}
+            </h1>
             {profile.username && (
-              <p className="text-sm font-mono text-neutral-500">@{profile.username}</p>
+              <p className="text-sm font-mono text-neutral-500 dark:text-slate-400">
+                @{profile.username}
+              </p>
             )}
 
             {profile.bio && (
-              <p className="mt-3 text-sm sm:text-[15px] text-neutral-700 whitespace-pre-wrap leading-relaxed">
+              <p className="mt-3 text-sm sm:text-[15px] text-neutral-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
                 {profile.bio}
               </p>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-neutral-500">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-neutral-500 dark:text-slate-400">
               <div className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-neutral-400" />
+                <Calendar className="w-4 h-4 text-neutral-400 dark:text-slate-500" />
                 <span>На платформе с {formatJoinedDate(profile.created_at)}</span>
               </div>
             </div>
 
             {/* Статистика и подписки */}
-            <div className="mt-5 pt-4 border-t border-neutral-100 flex items-center gap-6 text-sm">
+            <div className="mt-5 pt-4 border-t border-neutral-100 dark:border-slate-800 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
               <button
                 type="button"
                 onClick={() => setFollowModalMode('followers')}
-                className="hover:text-[#FF5238] transition-colors cursor-pointer tabular-nums"
+                className="hover:text-[#FF5238] dark:hover:text-blue-400 transition-colors cursor-pointer tabular-nums"
               >
-                <span className="font-bold text-[#141416]">{stats.followersCount}</span>{' '}
-                <span className="text-neutral-500">подписчиков</span>
+                <span className="font-bold text-[#141416] dark:text-slate-100">
+                  {stats.followersCount}
+                </span>{' '}
+                <span className="text-neutral-500 dark:text-slate-400">подписчиков</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setFollowModalMode('following')}
-                className="hover:text-[#FF5238] transition-colors cursor-pointer tabular-nums"
+                className="hover:text-[#FF5238] dark:hover:text-blue-400 transition-colors cursor-pointer tabular-nums"
               >
-                <span className="font-bold text-[#141416]">{stats.followingCount}</span>{' '}
-                <span className="text-neutral-500">подписок</span>
+                <span className="font-bold text-[#141416] dark:text-slate-100">
+                  {stats.followingCount}
+                </span>{' '}
+                <span className="text-neutral-500 dark:text-slate-400">подписок</span>
               </button>
 
               <div className="tabular-nums">
-                <span className="font-bold text-[#141416]">{stats.postsCount}</span>{' '}
-                <span className="text-neutral-500">публикаций</span>
+                <span className="font-bold text-[#141416] dark:text-slate-100">
+                  {stats.postsCount}
+                </span>{' '}
+                <span className="text-neutral-500 dark:text-slate-400">публикаций</span>
               </div>
             </div>
           </div>
@@ -366,15 +380,17 @@ export function ProfilePage({
 
       {/* Публикации пользователя */}
       <div className="space-y-4">
-        <h2 className="text-sm font-bold text-neutral-600 px-1">Публикации</h2>
+        <h2 className="text-sm font-bold text-neutral-600 dark:text-slate-400 px-1">Публикации</h2>
 
         {posts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-10 text-center">
-            <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-10 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
               <FileText className="w-5 h-5" />
             </div>
-            <p className="text-sm font-bold text-[#141416]">Публикаций пока нет</p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+              Публикаций пока нет
+            </p>
+            <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400">
               {isOwnProfile
                 ? 'Поделитесь своей первой записью с подписчиками.'
                 : 'Этот пользователь ещё ничего не опубликовал.'}
@@ -389,6 +405,13 @@ export function ProfilePage({
                 onOpenProfile={onOpenProfile}
                 onOpenComments={onOpenComments}
                 onOpenImage={onOpenImage}
+                onOpenQuoteRepost={onOpenQuoteRepost}
+                onRepostCreated={(repost) => {
+                  if (isOwnProfile) {
+                    setPosts((prev) => [repost, ...prev]);
+                    setStats((prev) => ({ ...prev, postsCount: prev.postsCount + 1 }));
+                  }
+                }}
                 onPostUpdated={(updated) =>
                   setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
                 }
@@ -405,7 +428,7 @@ export function ProfilePage({
                   type="button"
                   onClick={handleLoadMore}
                   disabled={loadingMore}
-                  className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:border-neutral-300 inline-flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-xs font-semibold text-neutral-700 dark:text-slate-200 hover:border-neutral-300 dark:hover:border-slate-700 inline-flex items-center gap-2 cursor-pointer"
                 >
                   {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Загрузить ещё

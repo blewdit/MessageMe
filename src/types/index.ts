@@ -4,10 +4,12 @@ export type AppRoute =
   | 'search'
   | 'notifications'
   | 'profile'
-  | 'settings';
+  | 'settings'
+  | 'admin';
 
 export type FeedScope = 'all' | 'following';
 export type FeedSort = 'newest' | 'oldest';
+export type UserRole = 'user' | 'admin';
 
 export interface Profile {
   id: string;
@@ -17,6 +19,10 @@ export interface Profile {
   avatar_url: string | null;
   cover_url: string | null;
   onboarding_completed: boolean;
+  role: UserRole;
+  is_banned: boolean;
+  ban_reason: string | null;
+  banned_at: string | null;
   notify_likes: boolean;
   notify_comments: boolean;
   notify_follows: boolean;
@@ -32,16 +38,32 @@ export interface ProfileStats {
   isFollowing: boolean;
 }
 
+export interface EmbeddedPost {
+  id: string;
+  author_id: string;
+  content: string;
+  image_url: string | null;
+  audio_url: string | null;
+  audio_title: string | null;
+  created_at: string;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+}
+
 export interface Post {
   id: string;
   author_id: string;
   content: string;
   image_url: string | null;
+  audio_url: string | null;
+  audio_title: string | null;
+  repost_of_id: string | null;
+  repost_of: EmbeddedPost | null;
   created_at: string;
   updated_at: string;
   author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
   likes_count: number;
   comments_count: number;
+  reposts_count: number;
   liked_by_me: boolean;
 }
 
@@ -71,6 +93,7 @@ export interface ConversationPreview {
     id: string;
     content: string;
     image_url: string | null;
+    audio_url: string | null;
     sender_id: string;
     created_at: string;
   } | null;
@@ -84,10 +107,12 @@ export interface Message {
   sender_id: string;
   content: string;
   image_url: string | null;
+  audio_url: string | null;
+  audio_title: string | null;
   created_at: string;
 }
 
-export type NotificationType = 'follow' | 'like' | 'comment' | 'message';
+export type NotificationType = 'follow' | 'like' | 'comment' | 'message' | 'repost';
 
 export interface AppNotification {
   id: string;

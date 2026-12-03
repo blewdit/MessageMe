@@ -1,11 +1,14 @@
 import { requireSupabase } from '../lib/supabase';
-import type { Comment, FeedScope, FeedSort, Post } from '../types';
+import type { Comment, EmbeddedPost, FeedScope, FeedSort, Post } from '../types';
 
-interface RawPostRow {
+export interface RawPostRow {
   id: string;
   author_id: string;
   content: string;
   image_url: string | null;
+  audio_url: string | null;
+  audio_title: string | null;
+  repost_of_id: string | null;
   created_at: string;
   updated_at: string;
   author:
@@ -25,22 +28,83 @@ interface RawPostRow {
   comments: Array<{ count: number }>;
 }
 
-async function hydratePosts(
+const POST_SELECT = `
+  id, author_id, content, image_url, audio_url, audio_title, repost_of_id, created_at, updated_at,
+  author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
+  likes(count),
+  comments(count)
+`;
+
+export async function hydratePosts(
   rows: RawPostRow[],
   currentUserId: string
 ): Promise<Post[]> {
   if (rows.length === 0) return [];
   const supabase = requireSupabase();
   const postIds = rows.map((r) => r.id);
+  const repostTargetIds = Array.from(
+    new Set(rows.map((r) => r.repost_of_id).filter((id): id is string => Boolean(id)))
+  );
 
-  const { data: myLikes, error: likesError } = await supabase
-    .from('likes')
-    .select('post_id')
-    .eq('user_id', currentUserId)
-    .in('post_id', postIds);
+  const [myLikesRes, repostsCountRes, embeddedRes] = await Promise.all([
+    supabase
+      .from('likes')
+      .select('post_id')
+      .eq('user_id', currentUserId)
+      .in('post_id', postIds),
+    supabase
+      .from('posts')
+      .select('repost_of_id')
+      .in('repost_of_id', postIds),
+    repostTargetIds.length > 0
+      ? supabase
+          .from('posts')
+          .select(
+            `
+            id, author_id, content, image_url, audio_url, audio_title, created_at,
+            author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url)
+          `
+          )
+          .in('id', repostTargetIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
 
-  if (likesError) throw likesError;
-  const likedPostIds = new Set((myLikes || []).map((item) => item.post_id));
+  if (myLikesRes.error) throw myLikesRes.error;
+  if (repostsCountRes.error) throw repostsCountRes.error;
+  if (embeddedRes.error) throw embeddedRes.error;
+
+  const likedPostIds = new Set((myLikesRes.data || []).map((item) => item.post_id));
+
+  const repostCountMap = new Map<string, number>();
+  for (const row of repostsCountRes.data || []) {
+    const targetId = (row as { repost_of_id: string | null }).repost_of_id;
+    if (targetId) {
+      repostCountMap.set(targetId, (repostCountMap.get(targetId) || 0) + 1);
+    }
+  }
+
+  const embeddedMap = new Map<string, EmbeddedPost>();
+  for (const item of (embeddedRes.data || []) as unknown as Array<{
+    id: string;
+    author_id: string;
+    content: string;
+    image_url: string | null;
+    audio_url: string | null;
+    audio_title: string | null;
+    created_at: string;
+    author: EmbeddedPost['author'] | EmbeddedPost['author'][];
+  }>) {
+    embeddedMap.set(item.id, {
+      id: item.id,
+      author_id: item.author_id,
+      content: item.content,
+      image_url: item.image_url,
+      audio_url: item.audio_url,
+      audio_title: item.audio_title,
+      created_at: item.created_at,
+      author: Array.isArray(item.author) ? item.author[0] : item.author,
+    });
+  }
 
   return rows.map((row) => {
     const authorObj = Array.isArray(row.author) ? row.author[0] : row.author;
@@ -49,6 +113,10 @@ async function hydratePosts(
       author_id: row.author_id,
       content: row.content,
       image_url: row.image_url,
+      audio_url: row.audio_url,
+      audio_title: row.audio_title,
+      repost_of_id: row.repost_of_id,
+      repost_of: row.repost_of_id ? embeddedMap.get(row.repost_of_id) || null : null,
       created_at: row.created_at,
       updated_at: row.updated_at,
       author: authorObj || {
@@ -59,6 +127,7 @@ async function hydratePosts(
       },
       likes_count: row.likes?.[0]?.count ?? 0,
       comments_count: row.comments?.[0]?.count ?? 0,
+      reposts_count: repostCountMap.get(row.id) ?? 0,
       liked_by_me: likedPostIds.has(row.id),
     };
   });
@@ -92,18 +161,11 @@ export async function fetchFeedPosts(params: {
   }
 
   const from = page * pageSize;
-  const to = from + pageSize; // fetch +1 to detect hasMore
+  const to = from + pageSize;
 
   let query = supabase
     .from('posts')
-    .select(
-      `
-      id, author_id, content, image_url, created_at, updated_at,
-      author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
-      likes(count),
-      comments(count)
-    `
-    )
+    .select(POST_SELECT)
     .order('created_at', { ascending: sort === 'oldest' })
     .range(from, to);
 
@@ -129,14 +191,7 @@ export async function fetchPostById(
   const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('posts')
-    .select(
-      `
-      id, author_id, content, image_url, created_at, updated_at,
-      author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
-      likes(count),
-      comments(count)
-    `
-    )
+    .select(POST_SELECT)
     .eq('id', postId)
     .maybeSingle();
 
@@ -149,11 +204,19 @@ export async function fetchPostById(
 export async function createPost(params: {
   authorId: string;
   content: string;
-  imageUrl: string | null;
+  imageUrl?: string | null;
+  audioUrl?: string | null;
+  audioTitle?: string | null;
+  repostOfId?: string | null;
 }): Promise<Post> {
   const trimmed = params.content.trim();
-  if (!trimmed && !params.imageUrl) {
-    throw new Error('Добавьте текст или изображение к публикации');
+  const imageUrl = params.imageUrl ?? null;
+  const audioUrl = params.audioUrl ?? null;
+  const audioTitle = params.audioTitle ?? null;
+  const repostOfId = params.repostOfId ?? null;
+
+  if (!trimmed && !imageUrl && !audioUrl && !repostOfId) {
+    throw new Error('Добавьте текст, фото, MP3 или репост');
   }
   if (trimmed.length > 2000) {
     throw new Error('Текст публикации не должен превышать 2000 символов');
@@ -165,16 +228,12 @@ export async function createPost(params: {
     .insert({
       author_id: params.authorId,
       content: trimmed,
-      image_url: params.imageUrl,
+      image_url: imageUrl,
+      audio_url: audioUrl,
+      audio_title: audioTitle,
+      repost_of_id: repostOfId,
     })
-    .select(
-      `
-      id, author_id, content, image_url, created_at, updated_at,
-      author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
-      likes(count),
-      comments(count)
-    `
-    )
+    .select(POST_SELECT)
     .single();
 
   if (error) throw error;
@@ -201,14 +260,7 @@ export async function updatePost(params: {
     .update({ content: trimmed })
     .eq('id', params.postId)
     .eq('author_id', params.authorId)
-    .select(
-      `
-      id, author_id, content, image_url, created_at, updated_at,
-      author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
-      likes(count),
-      comments(count)
-    `
-    )
+    .select(POST_SELECT)
     .single();
 
   if (error) throw error;
@@ -245,7 +297,6 @@ export async function togglePostLike(
     const { error } = await supabase
       .from('likes')
       .insert({ post_id: postId, user_id: userId });
-    // Защита от повторного лайка по уникальному ограничению
     if (error && error.code !== '23505') {
       throw error;
     }

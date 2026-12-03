@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider, useToast } from './contexts/ToastContext';
 import { fetchUnreadNotificationsCount } from './services/notificationsService';
 import { fetchConversations } from './services/chatService';
@@ -9,11 +10,13 @@ import { fetchPostById } from './services/postsService';
 import type { AppRoute, Post } from './types';
 import { SupabaseSetupView } from './components/SupabaseSetupView';
 import { OfflineBanner } from './components/OfflineBanner';
+import { BannedView } from './components/BannedView';
 import { Sidebar } from './components/Sidebar';
 import { MobileBottomNav, MobileTopBar } from './components/MobileNav';
 import { CommentsModal } from './components/CommentsModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { ComposerModal } from './components/ComposerModal';
+import { RepostModal } from './components/RepostModal';
 import { AuthPage } from './pages/AuthPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { FeedPage } from './pages/FeedPage';
@@ -22,7 +25,9 @@ import { SearchPage } from './pages/SearchPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AdminPage } from './pages/AdminPage';
 import { translateError } from './utils/errors';
+import { playMessageSound, playNotificationSound } from './utils/sound';
 
 function MessageMeShell() {
   const { user, profile, loading, isPasswordRecovery, signOut } = useAuth();
@@ -36,6 +41,7 @@ function MessageMeShell() {
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   const [commentsPost, setCommentsPost] = useState<Post | null>(null);
+  const [repostTarget, setRepostTarget] = useState<Post | null>(null);
   const [commentDelta, setCommentDelta] = useState<{
     postId: string;
     delta: number;
@@ -60,14 +66,14 @@ function MessageMeShell() {
   }, [user]);
 
   useEffect(() => {
-    if (!user || !profile?.onboarding_completed) return;
+    if (!user || !profile?.onboarding_completed || profile.is_banned) return;
     syncUnreadCounts();
-  }, [user, profile?.onboarding_completed, syncUnreadCounts]);
+  }, [user, profile?.onboarding_completed, profile?.is_banned, syncUnreadCounts]);
 
-  // Глобальная Realtime-подписка на уведомления и новые сообщения для бейджей
+  // Глобальная Realtime-подписка на уведомления, новые сообщения и звуки
   useEffect(() => {
     const client = supabase;
-    if (!client || !user || !profile?.onboarding_completed) return;
+    if (!client || !user || !profile?.onboarding_completed || profile.is_banned) return;
 
     const channel = client
       .channel(`user-badges-${user.id}`)
@@ -81,6 +87,7 @@ function MessageMeShell() {
         },
         () => {
           setUnreadNotifications((c) => c + 1);
+          playNotificationSound();
         }
       )
       .on(
@@ -92,7 +99,8 @@ function MessageMeShell() {
         },
         (payload) => {
           const msg = payload.new as { sender_id?: string };
-          if (msg.sender_id !== user.id) {
+          if (msg.sender_id && msg.sender_id !== user.id) {
+            playMessageSound();
             fetchConversations(user.id)
               .then((convs) => {
                 setUnreadMessages(convs.reduce((sum, c) => sum + c.unread_count, 0));
@@ -106,11 +114,11 @@ function MessageMeShell() {
     return () => {
       client.removeChannel(channel);
     };
-  }, [user, profile?.onboarding_completed]);
+  }, [user, profile?.onboarding_completed, profile?.is_banned]);
 
   // Открытие публикации по ссылке /?post=<id>
   useEffect(() => {
-    if (!user || !profile?.onboarding_completed) return;
+    if (!user || !profile?.onboarding_completed || profile.is_banned) return;
     const params = new URLSearchParams(window.location.search);
     const postId = params.get('post');
     if (!postId) return;
@@ -124,7 +132,7 @@ function MessageMeShell() {
       .catch(() => {});
 
     window.history.replaceState({}, '', window.location.pathname);
-  }, [user, profile?.onboarding_completed]);
+  }, [user, profile?.onboarding_completed, profile?.is_banned]);
 
   const handleNavigate = (nextRoute: AppRoute) => {
     if (nextRoute === 'profile' && user) {
@@ -163,8 +171,8 @@ function MessageMeShell() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F8] flex items-center justify-center gap-3 text-neutral-600">
-        <Loader2 className="w-6 h-6 animate-spin text-[#FF5238]" />
+      <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex items-center justify-center gap-3 text-neutral-600 dark:text-slate-300">
+        <Loader2 className="w-6 h-6 animate-spin text-[#FF5238] dark:text-blue-400" />
         <span className="text-sm font-medium">Загрузка MessageMe...</span>
       </div>
     );
@@ -178,10 +186,15 @@ function MessageMeShell() {
     return <OnboardingPage />;
   }
 
+  if (profile.is_banned) {
+    return <BannedView reason={profile.ban_reason} onSignOut={signOut} />;
+  }
+
   const targetProfileId = viewedProfileId || user.id;
+  const isAdmin = profile.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-[#F6F6F8] flex flex-col">
+    <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex flex-col">
       <OfflineBanner />
 
       <div className="flex-1 flex flex-col md:flex-row min-w-0">
@@ -196,6 +209,7 @@ function MessageMeShell() {
         />
 
         <MobileTopBar
+          isAdmin={isAdmin}
           onNavigate={handleNavigate}
           onOpenComposer={() => setComposerOpen(true)}
         />
@@ -206,6 +220,7 @@ function MessageMeShell() {
               onOpenProfile={handleOpenProfile}
               onOpenComments={setCommentsPost}
               onOpenImage={setLightboxImage}
+              onOpenQuoteRepost={setRepostTarget}
               externalCreatedPost={externalCreatedPost}
               onConsumeExternalPost={() => setExternalCreatedPost(null)}
               commentDelta={commentDelta}
@@ -227,6 +242,7 @@ function MessageMeShell() {
               onOpenProfile={handleOpenProfile}
               onOpenComments={setCommentsPost}
               onOpenImage={setLightboxImage}
+              onOpenQuoteRepost={setRepostTarget}
               onStartChat={handleStartChat}
               commentDelta={commentDelta}
             />
@@ -250,12 +266,17 @@ function MessageMeShell() {
               onOpenProfile={handleOpenProfile}
               onOpenComments={setCommentsPost}
               onOpenImage={setLightboxImage}
+              onOpenQuoteRepost={setRepostTarget}
               onStartChat={handleStartChat}
               commentDelta={commentDelta}
             />
           )}
 
           {route === 'settings' && <SettingsPage />}
+
+          {route === 'admin' && isAdmin && (
+            <AdminPage onOpenProfile={handleOpenProfile} />
+          )}
         </main>
 
         <MobileBottomNav
@@ -290,6 +311,14 @@ function MessageMeShell() {
         }}
       />
 
+      <RepostModal
+        post={repostTarget}
+        onClose={() => setRepostTarget(null)}
+        onCreated={(repost) => {
+          setExternalCreatedPost(repost);
+        }}
+      />
+
       <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   );
@@ -297,10 +326,12 @@ function MessageMeShell() {
 
 export default function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <MessageMeShell />
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MessageMeShell />
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

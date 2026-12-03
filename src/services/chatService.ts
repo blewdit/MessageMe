@@ -45,7 +45,7 @@ export async function fetchConversations(
       .neq('user_id', currentUserId),
     supabase
       .from('messages')
-      .select('id, conversation_id, sender_id, content, image_url, created_at')
+      .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
       .in('conversation_id', convIds)
       .order('created_at', { ascending: false }),
   ]);
@@ -54,10 +54,7 @@ export async function fetchConversations(
   if (otherMembersRes.error) throw otherMembersRes.error;
   if (messagesRes.error) throw messagesRes.error;
 
-  const otherUserByConv = new Map<
-    string,
-    ConversationPreview['other_user']
-  >();
+  const otherUserByConv = new Map<string, ConversationPreview['other_user']>();
   for (const row of (otherMembersRes.data || []) as unknown as Array<{
     conversation_id: string;
     user: ConversationPreview['other_user'] | ConversationPreview['other_user'][];
@@ -77,6 +74,7 @@ export async function fetchConversations(
         id: msg.id,
         content: msg.content,
         image_url: msg.image_url,
+        audio_url: msg.audio_url,
         sender_id: msg.sender_id,
         created_at: msg.created_at,
       });
@@ -117,7 +115,7 @@ export async function fetchMessages(conversationId: string): Promise<Message[]> 
   const supabase = requireSupabase();
   const { data, error } = await supabase
     .from('messages')
-    .select('id, conversation_id, sender_id, content, image_url, created_at')
+    .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true });
 
@@ -129,11 +127,17 @@ export async function sendMessage(params: {
   conversationId: string;
   senderId: string;
   content: string;
-  imageUrl: string | null;
+  imageUrl?: string | null;
+  audioUrl?: string | null;
+  audioTitle?: string | null;
 }): Promise<Message> {
   const trimmed = params.content.trim();
-  if (!trimmed && !params.imageUrl) {
-    throw new Error('Введите сообщение или прикрепите изображение');
+  const imageUrl = params.imageUrl ?? null;
+  const audioUrl = params.audioUrl ?? null;
+  const audioTitle = params.audioTitle ?? null;
+
+  if (!trimmed && !imageUrl && !audioUrl) {
+    throw new Error('Введите сообщение или прикрепите файл');
   }
 
   const supabase = requireSupabase();
@@ -143,9 +147,11 @@ export async function sendMessage(params: {
       conversation_id: params.conversationId,
       sender_id: params.senderId,
       content: trimmed,
-      image_url: params.imageUrl,
+      image_url: imageUrl,
+      audio_url: audioUrl,
+      audio_title: audioTitle,
     })
-    .select('id, conversation_id, sender_id, content, image_url, created_at')
+    .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
     .single();
 
   if (error) throw error;

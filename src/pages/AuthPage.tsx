@@ -1,7 +1,20 @@
 import React, { useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, MessageSquare, Users, Zap } from 'lucide-react';
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  MessageSquare,
+  Moon,
+  Sun,
+  Users,
+  Zap,
+} from 'lucide-react';
 import { requireSupabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { translateError } from '../utils/errors';
@@ -11,6 +24,7 @@ type AuthMode = 'login' | 'register' | 'reset';
 
 export function AuthPage() {
   const { isPasswordRecovery, clearPasswordRecovery } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
 
   const [mode, setMode] = useState<AuthMode>('login');
@@ -120,17 +134,28 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F6F8] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex flex-col lg:flex-row">
       {/* Левая презентационная панель */}
-      <div className="lg:w-[52%] bg-white border-b lg:border-b-0 lg:border-r border-neutral-200/80 p-6 sm:p-12 lg:p-16 flex flex-col justify-between">
+      <div className="lg:w-[52%] bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-neutral-200/80 dark:border-slate-800 p-6 sm:p-12 lg:p-16 flex flex-col justify-between">
         <div>
-          <BrandLogo size="lg" />
-          <div className="mt-12 lg:mt-20 max-w-xl">
-            <h1 className="text-3xl sm:text-5xl font-extrabold text-[#141416] tracking-tight leading-[1.12] text-balance">
+          <div className="flex items-center justify-between gap-4">
+            <BrandLogo size="lg" />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Переключить тему"
+              className="h-10 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-2 cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-blue-400" /> : <Moon className="w-4 h-4" />}
+              <span className="hidden sm:inline">{isDark ? 'Светлая' : 'Тёмно-синяя'}</span>
+            </button>
+          </div>
+          <div className="mt-10 lg:mt-20 max-w-xl">
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-[#141416] dark:text-slate-100 tracking-tight leading-[1.12] text-balance">
               Общение, лента и сообщества{' '}
-              <span className="text-[#FF5238]">в одном ритме</span>
+              <span className="text-[#FF5238] dark:text-blue-400">в одном ритме</span>
             </h1>
-            <p className="mt-5 text-base sm:text-lg text-neutral-600 leading-relaxed">
+            <p className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-slate-300 leading-relaxed">
               MessageMe объединяет скорость современного мессенджера, эстетику визуальной ленты и
               живые дискуссии без лишнего шума.
             </p>
@@ -138,36 +163,40 @@ export function AuthPage() {
 
           <div className="mt-10 lg:mt-14 grid sm:grid-cols-3 gap-6 max-w-2xl">
             <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
                 <MessageSquare className="w-5 h-5" aria-hidden="true" />
               </div>
-              <h2 className="text-sm font-bold text-[#141416]">Мгновенные чаты</h2>
-              <p className="text-xs text-neutral-500 leading-relaxed">
-                Личные диалоги и обмен фотографиями в реальном времени.
+              <h2 className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                Мгновенные чаты
+              </h2>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed">
+                Личные диалоги, фотографии и MP3-аудио в реальном времени.
               </p>
             </div>
             <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
                 <Zap className="w-5 h-5" aria-hidden="true" />
               </div>
-              <h2 className="text-sm font-bold text-[#141416]">Умная лента</h2>
-              <p className="text-xs text-neutral-500 leading-relaxed">
-                Общий поток публикаций и персональная лента ваших подписок.
+              <h2 className="text-sm font-bold text-[#141416] dark:text-slate-100">Умная лента</h2>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed">
+                Общий поток публикаций, репосты и персональная лента ваших подписок.
               </p>
             </div>
             <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
                 <Users className="w-5 h-5" aria-hidden="true" />
               </div>
-              <h2 className="text-sm font-bold text-[#141416]">Живые профили</h2>
-              <p className="text-xs text-neutral-500 leading-relaxed">
+              <h2 className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                Живые профили
+              </h2>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed">
                 Обложки, уникальные @username, подписки и уведомления о событиях.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="hidden lg:flex items-center gap-3 text-xs text-neutral-400 pt-10">
+        <div className="hidden lg:flex items-center gap-3 text-xs text-neutral-400 dark:text-slate-500 pt-10">
           <span>MessageMe</span>
           <span aria-hidden="true">·</span>
           <span>Защищено Row Level Security</span>
@@ -175,41 +204,43 @@ export function AuthPage() {
       </div>
 
       {/* Правая панель авторизации */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 shadow-sm">
+      <div className="flex-1 flex items-center justify-center p-5 sm:p-12">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-neutral-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
           {isPasswordRecovery ? (
             <form onSubmit={handleRecoverySubmit} className="space-y-5">
               <div>
-                <h2 className="text-2xl font-extrabold text-[#141416]">Новый пароль</h2>
-                <p className="mt-1.5 text-sm text-neutral-500">
+                <h2 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">
+                  Новый пароль
+                </h2>
+                <p className="mt-1.5 text-sm text-neutral-500 dark:text-slate-400">
                   Задайте новый надёжный пароль для вашего аккаунта.
                 </p>
               </div>
 
               {errorText && (
-                <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:text-red-300">
                   {errorText}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                   Новый пароль
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Минимум 8 символов"
-                    className="w-full h-11 pl-10 pr-10 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -217,17 +248,17 @@ export function AuthPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                   Повторите пароль
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Повторите новый пароль"
-                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                     required
                   />
                 </div>
@@ -236,7 +267,7 @@ export function AuthPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Сохранить новый пароль
@@ -245,7 +276,7 @@ export function AuthPage() {
           ) : (
             <>
               {/* Переключатель Вход / Регистрация */}
-              <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-xl">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 dark:bg-slate-800 rounded-xl">
                 <button
                   type="button"
                   onClick={() => {
@@ -255,8 +286,8 @@ export function AuthPage() {
                   }}
                   className={`py-2 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                     mode === 'login'
-                      ? 'bg-white text-[#141416] shadow-xs'
-                      : 'text-neutral-600 hover:text-[#141416]'
+                      ? 'bg-white dark:bg-slate-900 text-[#141416] dark:text-slate-100 shadow-xs'
+                      : 'text-neutral-600 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
                   }`}
                 >
                   Вход
@@ -270,8 +301,8 @@ export function AuthPage() {
                   }}
                   className={`py-2 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                     mode === 'register'
-                      ? 'bg-white text-[#141416] shadow-xs'
-                      : 'text-neutral-600 hover:text-[#141416]'
+                      ? 'bg-white dark:bg-slate-900 text-[#141416] dark:text-slate-100 shadow-xs'
+                      : 'text-neutral-600 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
                   }`}
                 >
                   Регистрация
@@ -279,14 +310,14 @@ export function AuthPage() {
               </div>
 
               <div className="mt-6">
-                <h2 className="text-2xl font-extrabold text-[#141416]">
+                <h2 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">
                   {mode === 'login'
                     ? 'С возвращением'
                     : mode === 'register'
                       ? 'Создать аккаунт'
                       : 'Восстановление доступа'}
                 </h2>
-                <p className="mt-1 text-sm text-neutral-500">
+                <p className="mt-1 text-sm text-neutral-500 dark:text-slate-400">
                   {mode === 'login'
                     ? 'Войдите, чтобы продолжить общение'
                     : mode === 'register'
@@ -297,30 +328,30 @@ export function AuthPage() {
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 {errorText && (
-                  <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                  <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:text-red-300">
                     {errorText}
                   </div>
                 )}
 
                 {infoText && (
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                  <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
                     {infoText}
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                     Электронная почта
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@example.com"
                       autoComplete="email"
-                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                       required
                     />
                   </div>
@@ -329,7 +360,7 @@ export function AuthPage() {
                 {mode !== 'reset' && (
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-semibold text-neutral-700">
+                      <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300">
                         Пароль
                       </label>
                       {mode === 'login' && (
@@ -340,28 +371,28 @@ export function AuthPage() {
                             setErrorText(null);
                             setInfoText(null);
                           }}
-                          className="text-xs font-medium text-[#FF5238] hover:text-[#EB3B22] cursor-pointer"
+                          className="text-xs font-medium text-[#FF5238] hover:text-[#EB3B22] dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
                         >
                           Забыли пароль?
                         </button>
                       )}
                     </div>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Lock className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Минимум 8 символов"
                         autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        className="w-full h-11 pl-10 pr-10 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                        className="w-full h-11 pl-10 pr-10 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -375,18 +406,18 @@ export function AuthPage() {
 
                 {mode === 'register' && (
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       Подтверждение пароля
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Lock className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Повторите пароль"
                         autoComplete="new-password"
-                        className="w-full h-11 pl-10 pr-4 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+                        className="w-full h-11 pl-10 pr-4 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                         required
                       />
                     </div>
@@ -396,7 +427,7 @@ export function AuthPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-11 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm shadow-[#FF5238]/20 cursor-pointer disabled:opacity-60"
+                  className="w-full h-11 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-sm shadow-[#FF5238]/20 dark:shadow-blue-600/20 cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -422,7 +453,7 @@ export function AuthPage() {
                       setErrorText(null);
                       setInfoText(null);
                     }}
-                    className="w-full py-2 text-xs font-medium text-neutral-500 hover:text-[#141416] cursor-pointer"
+                    className="w-full py-2 text-xs font-medium text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200 cursor-pointer"
                   >
                     Вернуться ко входу
                   </button>

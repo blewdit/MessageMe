@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Image as ImageIcon, Loader2, Send, X } from 'lucide-react';
+import { Image as ImageIcon, Loader2, Music, Send, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { createPost } from '../services/postsService';
-import { uploadImage } from '../services/storageService';
+import { uploadAudio, uploadImage } from '../services/storageService';
 import type { Post } from '../types';
 import { Avatar } from './Avatar';
 import { translateError } from '../utils/errors';
-import { validateImageFile } from '../utils/validators';
+import { validateAudioFile, validateImageFile } from '../utils/validators';
 
 interface PostComposerProps {
   onCreated: (post: Post) => void;
@@ -17,22 +17,26 @@ interface PostComposerProps {
 
 export function PostComposer({
   onCreated,
-  placeholder = 'Поделитесь мыслями, новостью или фотографией...',
+  placeholder = 'Поделитесь мыслями, фото или MP3-треком...',
   autoFocus = false,
 }: PostComposerProps) {
   const { user, profile } = useAuth();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [content, setContent] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!user || !profile) return null;
 
   const handleSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.blur();
     if (!file) return;
     const err = validateImageFile(file, 8);
     if (err) {
@@ -45,6 +49,21 @@ export function PostComposer({
       if (typeof reader.result === 'string') setImagePreview(reader.result);
     };
     reader.readAsDataURL(file);
+    // Возвращаем фокус в текстовое поле, чтобы Enter не открывал снова выбор файла
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
+  const handleSelectAudio = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.blur();
+    if (!file) return;
+    const err = validateAudioFile(file, 15);
+    if (err) {
+      showToast(err, 'error');
+      return;
+    }
+    setAudioFile(file);
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
   };
 
   const clearImage = () => {
@@ -53,28 +72,44 @@ export function PostComposer({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!content.trim() && !imageFile) {
-      showToast('Добавьте текст или прикрепите изображение', 'error');
+  const clearAudio = () => {
+    setAudioFile(null);
+    if (audioInputRef.current) audioInputRef.current.value = '';
+  };
+
+  const submitPost = async () => {
+    if (submitting) return;
+    if (!content.trim() && !imageFile && !audioFile) {
+      showToast('Добавьте текст, фото или MP3-файл', 'error');
       return;
     }
 
     setSubmitting(true);
     try {
       let imageUrl: string | null = null;
+      let audioUrl: string | null = null;
+      let audioTitle: string | null = null;
+
       if (imageFile) {
         imageUrl = await uploadImage('post-images', user.id, imageFile, 8);
+      }
+      if (audioFile) {
+        const uploadedAudio = await uploadAudio(user.id, audioFile);
+        audioUrl = uploadedAudio.url;
+        audioTitle = uploadedAudio.title;
       }
 
       const created = await createPost({
         authorId: user.id,
         content,
         imageUrl,
+        audioUrl,
+        audioTitle,
       });
 
       setContent('');
       clearImage();
+      clearAudio();
       onCreated(created);
       showToast('Публикация добавлена', 'success');
     } catch (err) {
@@ -84,10 +119,22 @@ export function PostComposer({
     }
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitPost();
+  };
+
+  const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (!e.shiftKey && !content.trim() && (imageFile || audioFile)))) {
+      e.preventDefault();
+      submitPost();
+    }
+  };
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white rounded-2xl border border-neutral-200/80 p-4 sm:p-5"
+      className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
         <Avatar
@@ -98,17 +145,19 @@ export function PostComposer({
         />
         <div className="flex-1 min-w-0">
           <textarea
+            ref={textareaRef}
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            onKeyDown={handleTextareaKeyDown}
             placeholder={placeholder}
             maxLength={2000}
             rows={3}
             autoFocus={autoFocus}
-            className="w-full text-[15px] text-[#141416] placeholder:text-neutral-400 bg-transparent resize-none focus:outline-none leading-relaxed"
+            className="w-full text-[15px] text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 bg-transparent resize-none focus:outline-none leading-relaxed"
           />
 
           {imagePreview && (
-            <div className="relative mt-2 rounded-xl overflow-hidden border border-neutral-200 max-h-72 bg-neutral-50">
+            <div className="relative mt-2 rounded-xl overflow-hidden border border-neutral-200 dark:border-slate-700 max-h-72 bg-neutral-50 dark:bg-slate-800">
               <img
                 src={imagePreview}
                 alt="Предпросмотр вложения"
@@ -124,11 +173,37 @@ export function PostComposer({
               </button>
             </div>
           )}
+
+          {audioFile && (
+            <div className="mt-2 rounded-xl border border-neutral-200 dark:border-slate-700 bg-[#F6F6F8] dark:bg-slate-800/80 px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[#FFF2EF] dark:bg-blue-950/80 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <Music className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#141416] dark:text-slate-100 truncate">
+                    {audioFile.name}
+                  </p>
+                  <p className="text-[11px] text-neutral-400 dark:text-slate-400 tabular-nums">
+                    {(audioFile.size / (1024 * 1024)).toFixed(2)} МБ · MP3
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={clearAudio}
+                aria-label="Убрать аудиофайл"
+                className="w-7 h-7 rounded-lg text-neutral-400 hover:text-red-500 hover:bg-neutral-200/60 dark:hover:bg-slate-700 flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-neutral-100 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="mt-3 pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1 sm:gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -136,23 +211,43 @@ export function PostComposer({
             onChange={handleSelectImage}
             className="hidden"
           />
+          <input
+            ref={audioInputRef}
+            type="file"
+            accept=".mp3,audio/mpeg,audio/mp3"
+            onChange={handleSelectAudio}
+            className="hidden"
+          />
+
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-neutral-600 hover:text-[#FF5238] hover:bg-[#FFF2EF] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ImageIcon className="w-4 h-4" />
             <span>Фото</span>
           </button>
-          <span className="text-xs text-neutral-400 tabular-nums">
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => audioInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Music className="w-4 h-4" />
+            <span>MP3</span>
+          </button>
+
+          <span className="text-xs text-neutral-400 dark:text-slate-500 tabular-nums ml-1">
             {content.length}/2000
           </span>
         </div>
 
         <button
           type="submit"
-          disabled={submitting || (!content.trim() && !imageFile)}
-          className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          disabled={submitting || (!content.trim() && !imageFile && !audioFile)}
+          className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] dark:from-blue-600 dark:to-blue-500 hover:opacity-95 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
         >
           {submitting ? (
             <Loader2 className="w-4 h-4 animate-spin" />

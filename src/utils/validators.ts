@@ -8,6 +8,12 @@ export const ALLOWED_IMAGE_TYPES = new Set([
   'image/gif',
 ]);
 
+export const ALLOWED_AUDIO_TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/x-mpeg',
+]);
+
 export function validateEmail(email: string): string | null {
   const trimmed = email.trim();
   if (!trimmed) return 'Введите адрес электронной почты';
@@ -48,6 +54,18 @@ export function validateImageFile(file: File, maxSizeMb = 5): string | null {
   }
   if (file.size > maxSizeMb * 1024 * 1024) {
     return `Размер файла не должен превышать ${maxSizeMb} МБ`;
+  }
+  return null;
+}
+
+export function validateAudioFile(file: File, maxSizeMb = 15): string | null {
+  const isMp3Name = file.name.toLowerCase().endsWith('.mp3');
+  const isMp3Mime = ALLOWED_AUDIO_TYPES.has(file.type);
+  if (!isMp3Mime && !isMp3Name) {
+    return 'Допустимы только аудиофайлы в формате MP3 (.mp3)';
+  }
+  if (file.size > maxSizeMb * 1024 * 1024) {
+    return `Размер MP3-файла не должен превышать ${maxSizeMb} МБ`;
   }
   return null;
 }

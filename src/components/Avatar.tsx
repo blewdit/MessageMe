@@ -27,7 +27,7 @@ export function Avatar({ src, name, username, size = 'md', className = '' }: Ava
 
   return (
     <div
-      className={`relative shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-[#FF7A2F]/15 to-[#FF5238]/20 text-[#C72B16] font-display font-bold flex items-center justify-center border border-[#FF5238]/15 select-none ${SIZE_CLASSES[size]} ${className}`}
+      className={`relative shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-[#FF7A2F]/15 to-[#FF5238]/20 dark:from-blue-500/20 dark:to-indigo-500/25 text-[#C72B16] dark:text-blue-300 font-display font-bold flex items-center justify-center border border-[#FF5238]/15 dark:border-blue-500/25 select-none ${SIZE_CLASSES[size]} ${className}`}
     >
       {validSrc ? (
         <img

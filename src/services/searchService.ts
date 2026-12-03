@@ -1,5 +1,6 @@
 import { requireSupabase } from '../lib/supabase';
 import type { FollowUser, Post } from '../types';
+import { hydratePosts, type RawPostRow } from './postsService';
 
 export async function searchGlobal(
   queryText: string,
@@ -11,7 +12,6 @@ export async function searchGlobal(
   }
 
   const supabase = requireSupabase();
-  // Экранируем спецсимволы ILIKE и разделители PostgREST .or()
   const safeQuery = cleaned.replace(/[(),]/g, ' ').trim();
   if (!safeQuery) {
     return { users: [], posts: [] };
@@ -34,7 +34,7 @@ export async function searchGlobal(
       .from('posts')
       .select(
         `
-        id, author_id, content, image_url, created_at, updated_at,
+        id, author_id, content, image_url, audio_url, audio_title, repost_of_id, created_at, updated_at,
         author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
         likes(count),
         comments(count)
@@ -60,44 +60,10 @@ export async function searchGlobal(
     is_following: followingSet.has(u.id),
   }));
 
-  const rawPosts = (postsRes.data || []) as unknown as Array<{
-    id: string;
-    author_id: string;
-    content: string;
-    image_url: string | null;
-    created_at: string;
-    updated_at: string;
-    author: Post['author'] | Post['author'][];
-    likes: Array<{ count: number }>;
-    comments: Array<{ count: number }>;
-  }>;
-
-  let likedIds = new Set<string>();
-  if (rawPosts.length > 0) {
-    const { data: myLikes, error: likesErr } = await supabase
-      .from('likes')
-      .select('post_id')
-      .eq('user_id', currentUserId)
-      .in(
-        'post_id',
-        rawPosts.map((p) => p.id)
-      );
-    if (likesErr) throw likesErr;
-    likedIds = new Set((myLikes || []).map((l) => l.post_id));
-  }
-
-  const posts: Post[] = rawPosts.map((row) => ({
-    id: row.id,
-    author_id: row.author_id,
-    content: row.content,
-    image_url: row.image_url,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    author: Array.isArray(row.author) ? row.author[0] : row.author,
-    likes_count: row.likes?.[0]?.count ?? 0,
-    comments_count: row.comments?.[0]?.count ?? 0,
-    liked_by_me: likedIds.has(row.id),
-  }));
+  const posts = await hydratePosts(
+    (postsRes.data || []) as unknown as RawPostRow[],
+    currentUserId
+  );
 
   return { users, posts };
 }

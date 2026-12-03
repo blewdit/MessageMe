@@ -2,7 +2,7 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>MessageMe — Социальная сеть и мессенджер</title>
     <meta
       name="description"
@@ -21,8 +21,15 @@
       href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script>
+      try {
+        if (localStorage.getItem('messageme_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[#F6F6F8] text-[#141416] antialiased selection:bg-[#FF5A4E]/15 selection:text-[#E03E2D]">
+  <body class="bg-[#F6F6F8] dark:bg-[#070B14] text-[#141416] dark:text-slate-100 antialiased selection:bg-[#FF5A4E]/15 selection:text-[#E03E2D] dark:selection:bg-blue-500/30 dark:selection:text-blue-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

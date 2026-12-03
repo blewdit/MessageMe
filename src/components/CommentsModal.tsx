@@ -112,13 +112,13 @@ export function CommentsModal({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-3xl border border-neutral-200 shadow-2xl flex flex-col max-h-[88vh]"
+              className="relative z-10 w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[88dvh]"
             >
               {/* Заголовок */}
-              <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-[#141416]">Комментарии</h3>
-                  <p className="text-xs text-neutral-500 truncate max-w-xs sm:max-w-sm">
+                  <h3 className="text-base font-bold text-[#141416] dark:text-slate-100">Комментарии</h3>
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 truncate max-w-xs sm:max-w-sm">
                     Публикация {post.author.full_name}
                   </p>
                 </div>
@@ -126,32 +126,35 @@ export function CommentsModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть комментарии"
-                  className="w-9 h-9 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Список комментариев */}
-              <div className="flex-1 overflow-y-auto thin-scrollbar p-5 space-y-4">
+              <div className="flex-1 overflow-y-auto thin-scrollbar p-4 sm:p-5 space-y-4">
                 {loading ? (
-                  <div className="py-10 flex items-center justify-center text-neutral-400 gap-2 text-sm">
+                  <div className="py-10 flex items-center justify-center text-neutral-400 dark:text-slate-500 gap-2 text-sm">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Загрузка комментариев...</span>
                   </div>
                 ) : comments.length === 0 ? (
                   <div className="py-10 text-center">
-                    <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center mx-auto mb-3">
+                    <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
                       <MessageSquare className="w-5 h-5" />
                     </div>
-                    <p className="text-sm font-semibold text-[#141416]">Комментариев пока нет</p>
-                    <p className="text-xs text-neutral-500 mt-1">
+                    <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                      Комментариев пока нет
+                    </p>
+                    <p className="text-xs text-neutral-500 dark:text-slate-400 mt-1">
                       Будьте первым, кто оставит отклик на эту запись.
                     </p>
                   </div>
                 ) : (
                   comments.map((comment) => {
-                    const isMine = user?.id === comment.author_id;
+                    const canDelete =
+                      user?.id === comment.author_id || profile?.role === 'admin';
                     return (
                       <div key={comment.id} className="flex items-start gap-3 group">
                         <button
@@ -169,7 +172,7 @@ export function CommentsModal({
                             size="sm"
                           />
                         </button>
-                        <div className="flex-1 min-w-0 bg-[#F6F6F8] rounded-2xl px-3.5 py-2.5">
+                        <div className="flex-1 min-w-0 bg-[#F6F6F8] dark:bg-slate-800/80 rounded-2xl px-3.5 py-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0 text-xs">
                               <button
@@ -178,30 +181,30 @@ export function CommentsModal({
                                   onClose();
                                   onOpenProfile(comment.author.id);
                                 }}
-                                className="font-bold text-[#141416] hover:text-[#FF5238] truncate cursor-pointer"
+                                className="font-bold text-[#141416] dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 truncate cursor-pointer"
                               >
                                 {comment.author.full_name}
                               </button>
-                              <span className="text-neutral-400" aria-hidden="true">
+                              <span className="text-neutral-400 dark:text-slate-500" aria-hidden="true">
                                 ·
                               </span>
-                              <span className="text-neutral-400 whitespace-nowrap">
+                              <span className="text-neutral-400 dark:text-slate-500 whitespace-nowrap">
                                 {formatRelativeTime(comment.created_at)}
                               </span>
                             </div>
 
-                            {isMine && (
+                            {canDelete && (
                               <button
                                 type="button"
                                 onClick={() => setCommentToDelete(comment)}
                                 aria-label="Удалить комментарий"
-                                className="text-neutral-400 hover:text-red-600 p-1 rounded-lg transition-colors cursor-pointer"
+                                className="text-neutral-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 p-1 rounded-lg transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
-                          <p className="mt-1 text-sm text-[#141416] whitespace-pre-wrap break-words leading-relaxed">
+                          <p className="mt-1 text-sm text-[#141416] dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
                             {comment.content}
                           </p>
                         </div>
@@ -215,7 +218,7 @@ export function CommentsModal({
               {profile && (
                 <form
                   onSubmit={handleAdd}
-                  className="p-4 border-t border-neutral-100 flex items-center gap-2.5 bg-white rounded-b-3xl"
+                  className="p-4 border-t border-neutral-100 dark:border-slate-800 flex items-center gap-2.5 bg-white dark:bg-slate-900 rounded-b-3xl pb-[max(1rem,env(safe-area-inset-bottom))]"
                 >
                   <Avatar
                     src={profile.avatar_url}
@@ -229,13 +232,13 @@ export function CommentsModal({
                     onChange={(e) => setText(e.target.value)}
                     placeholder="Напишите комментарий..."
                     maxLength={1000}
-                    className="flex-1 h-10 px-4 rounded-xl bg-[#F6F6F8] text-sm text-[#141416] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#FF5238]/20 focus:bg-white border border-transparent focus:border-[#FF5238]"
+                    className="flex-1 h-11 px-4 rounded-xl bg-[#F6F6F8] dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 focus:bg-white dark:focus:bg-slate-900 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500"
                   />
                   <button
                     type="submit"
                     disabled={sending || !text.trim()}
                     aria-label="Отправить комментарий"
-                    className="h-10 px-3.5 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     {sending ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

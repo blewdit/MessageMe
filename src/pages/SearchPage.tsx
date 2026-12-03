@@ -15,6 +15,7 @@ interface SearchPageProps {
   onOpenProfile: (userId: string) => void;
   onOpenComments: (post: Post) => void;
   onOpenImage: (url: string) => void;
+  onOpenQuoteRepost: (post: Post) => void;
   onStartChat: (conversationId: string) => void;
   commentDelta?: { postId: string; delta: number; seq: number } | null;
 }
@@ -25,6 +26,7 @@ export function SearchPage({
   onOpenProfile,
   onOpenComments,
   onOpenImage,
+  onOpenQuoteRepost,
   onStartChat,
   commentDelta,
 }: SearchPageProps) {
@@ -123,30 +125,30 @@ export function SearchPage({
   const displayedUsers = hasQuery ? users : recommended;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#141416]">Поиск</h1>
-        <p className="text-sm text-neutral-500 mt-0.5">
+        <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">Поиск</h1>
+        <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
           Находите людей по имени или @username и ищите публикации по тексту
         </p>
       </div>
 
       {/* Поле поиска */}
       <div className="relative">
-        <SearchIcon className="w-5 h-5 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2" />
+        <SearchIcon className="w-5 h-5 text-neutral-400 dark:text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Имя, @username или ключевое слово в посте..."
-          className="w-full h-12 pl-12 pr-11 rounded-2xl bg-white border border-neutral-200 text-sm text-[#141416] placeholder:text-neutral-400 focus:outline-none focus:border-[#FF5238] focus:ring-2 focus:ring-[#FF5238]/15"
+          className="w-full h-12 pl-12 pr-11 rounded-2xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label="Очистить поиск"
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center cursor-pointer"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -154,7 +156,7 @@ export function SearchPage({
       </div>
 
       {hasQuery && (
-        <div className="inline-flex items-center gap-1 p-1 bg-white border border-neutral-200/80 rounded-xl">
+        <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 rounded-xl">
           {(
             [
               { id: 'all', label: `Всё (${users.length + posts.length})` },
@@ -168,8 +170,8 @@ export function SearchPage({
               onClick={() => setTab(item.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                 tab === item.id
-                  ? 'bg-[#FF5238] text-white'
-                  : 'text-neutral-600 hover:text-[#141416]'
+                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                  : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
               }`}
             >
               {item.label}
@@ -179,8 +181,8 @@ export function SearchPage({
       )}
 
       {loading ? (
-        <div className="py-12 flex items-center justify-center gap-2 text-sm text-neutral-500">
-          <Loader2 className="w-5 h-5 animate-spin text-[#FF5238]" />
+        <div className="py-12 flex items-center justify-center gap-2 text-sm text-neutral-500 dark:text-slate-400">
+          <Loader2 className="w-5 h-5 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Ищем...</span>
         </div>
       ) : (
@@ -188,20 +190,20 @@ export function SearchPage({
           {/* Пользователи */}
           {(tab === 'all' || tab === 'users') && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold text-neutral-600">
+              <h2 className="text-sm font-bold text-neutral-600 dark:text-slate-400">
                 {hasQuery ? 'Пользователи' : 'Участники сообщества'}
               </h2>
 
               {displayedUsers.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-neutral-200/80 p-6 text-center text-sm text-neutral-500">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-6 text-center text-sm text-neutral-500 dark:text-slate-400">
                   Пользователи по вашему запросу не найдены
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-neutral-200/80 divide-y divide-neutral-100">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
                   {displayedUsers.map((person) => (
                     <div
                       key={person.id}
-                      className="p-4 flex items-center justify-between gap-3 hover:bg-neutral-50/70 transition-colors"
+                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-neutral-50/70 dark:hover:bg-slate-800/50 transition-colors"
                     >
                       <button
                         type="button"
@@ -216,17 +218,19 @@ export function SearchPage({
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm font-bold text-[#141416] truncate">
+                            <p className="text-sm font-bold text-[#141416] dark:text-slate-100 truncate">
                               {person.full_name}
                             </p>
                             {person.username && (
-                              <span className="text-xs font-mono text-neutral-400 truncate">
+                              <span className="text-xs font-mono text-neutral-400 dark:text-slate-500 truncate">
                                 @{person.username}
                               </span>
                             )}
                           </div>
                           {person.bio && (
-                            <p className="text-xs text-neutral-500 truncate mt-0.5">{person.bio}</p>
+                            <p className="text-xs text-neutral-500 dark:text-slate-400 truncate mt-0.5">
+                              {person.bio}
+                            </p>
                           )}
                         </div>
                       </button>
@@ -238,7 +242,7 @@ export function SearchPage({
                             onClick={() => handleChat(person.id)}
                             disabled={busyChatId === person.id}
                             aria-label="Написать сообщение"
-                            className="w-9 h-9 rounded-xl border border-neutral-200 text-neutral-600 hover:text-[#FF5238] hover:border-[#FF5238]/40 flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-10 h-10 rounded-xl border border-neutral-200 dark:border-slate-700 text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:border-[#FF5238]/40 dark:hover:border-blue-500/40 flex items-center justify-center transition-colors cursor-pointer"
                           >
                             {busyChatId === person.id ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -251,10 +255,10 @@ export function SearchPage({
                             type="button"
                             onClick={() => handleToggleFollow(person)}
                             disabled={busyFollowId === person.id}
-                            className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                               person.is_following
-                                ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                                : 'bg-[#FF5238] text-white hover:bg-[#EB3B22]'
+                                ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                                : 'bg-[#FF5238] text-white hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500'
                             }`}
                           >
                             {person.is_following ? (
@@ -281,10 +285,10 @@ export function SearchPage({
           {/* Публикации */}
           {hasQuery && (tab === 'all' || tab === 'posts') && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold text-neutral-600">Публикации</h2>
+              <h2 className="text-sm font-bold text-neutral-600 dark:text-slate-400">Публикации</h2>
 
               {posts.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-neutral-200/80 p-6 text-center text-sm text-neutral-500">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-6 text-center text-sm text-neutral-500 dark:text-slate-400">
                   Публикации по вашему запросу не найдены
                 </div>
               ) : (
@@ -296,6 +300,7 @@ export function SearchPage({
                       onOpenProfile={onOpenProfile}
                       onOpenComments={onOpenComments}
                       onOpenImage={onOpenImage}
+                      onOpenQuoteRepost={onOpenQuoteRepost}
                       onPostUpdated={(updated) =>
                         setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
                       }

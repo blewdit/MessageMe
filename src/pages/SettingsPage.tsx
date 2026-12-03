@@ -1,16 +1,36 @@
 import React, { useState } from 'react';
-import { Bell, Check, KeyRound, Loader2, LogOut, Mail, Shield, User } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  KeyRound,
+  Loader2,
+  LogOut,
+  Mail,
+  Moon,
+  Palette,
+  Shield,
+  Sun,
+  User,
+  Volume2,
+} from 'lucide-react';
 import { requireSupabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import { updateNotificationPreferences } from '../services/profilesService';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { translateError } from '../utils/errors';
 import { validatePassword } from '../utils/validators';
+import {
+  isSoundEnabled,
+  playNotificationSound,
+  setSoundEnabled,
+} from '../utils/sound';
 
 export function SettingsPage() {
   const { user, profile, setProfileState, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
 
   const [editProfileOpen, setEditProfileOpen] = useState(false);
@@ -20,8 +40,21 @@ export function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const [soundsOn, setSoundsOn] = useState(() => isSoundEnabled());
 
   if (!user || !profile) return null;
+
+  const handleToggleSound = () => {
+    const next = !soundsOn;
+    setSoundsOn(next);
+    setSoundEnabled(next);
+    if (next) {
+      playNotificationSound(true);
+      showToast('Звуковые уведомления включены', 'success');
+    } else {
+      showToast('Звуковые уведомления выключены', 'info');
+    }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,33 +137,89 @@ export function SettingsPage() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#141416]">Настройки</h1>
-        <p className="text-sm text-neutral-500 mt-0.5">
-          Управление профилем, безопасностью и уведомлениями
+        <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">Настройки</h1>
+        <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
+          Оформление, звук, управление профилем и уведомлениями
         </p>
       </div>
 
+      {/* Оформление */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+          <Palette className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+          <span>Оформление интерфейса</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
+              theme === 'light'
+                ? 'border-[#FF5238] bg-[#FFF2EF]/60 ring-2 ring-[#FF5238]/15'
+                : 'border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF5238] to-[#FF7A2F] text-white flex items-center justify-center shrink-0">
+              <Sun className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                Светлая тема
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400">
+                Чистый светлый фон и коралловый акцент
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
+              theme === 'dark'
+                ? 'border-blue-500 bg-blue-950/50 ring-2 ring-blue-500/25'
+                : 'border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 via-blue-900 to-blue-600 text-blue-200 flex items-center justify-center shrink-0 border border-blue-500/30">
+              <Moon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                Тёмно-синяя тема
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400">
+                Глубокий тёмный фон с синим акцентом
+              </p>
+            </div>
+          </button>
+        </div>
+      </section>
+
       {/* Профиль и аккаунт */}
-      <section className="bg-white rounded-2xl border border-neutral-200/80 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416]">
-          <User className="w-4 h-4 text-[#FF5238]" />
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+          <User className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
           <span>Аккаунт</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-neutral-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-neutral-100 dark:border-slate-800">
           <div>
-            <p className="text-xs text-neutral-500 flex items-center gap-1.5">
+            <p className="text-xs text-neutral-500 dark:text-slate-400 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5" />
               Электронная почта
             </p>
-            <p className="text-sm font-semibold text-[#141416] mt-0.5">{user.email}</p>
+            <p className="text-sm font-semibold text-[#141416] dark:text-slate-100 mt-0.5">
+              {user.email}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => setEditProfileOpen(true)}
-            className="h-9 px-3.5 rounded-xl border border-neutral-200 text-xs font-semibold text-[#141416] hover:bg-neutral-50 cursor-pointer"
+            className="h-10 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-semibold text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 cursor-pointer"
           >
             Редактировать профиль
           </button>
@@ -138,8 +227,8 @@ export function SettingsPage() {
 
         {/* Смена пароля */}
         <form onSubmit={handleChangePassword} className="space-y-3 pt-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700">
-            <KeyRound className="w-3.5 h-3.5 text-[#FF5238]" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-slate-300">
+            <KeyRound className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
             <span>Смена пароля</span>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -148,20 +237,20 @@ export function SettingsPage() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Новый пароль (мин. 8 симв.)"
-              className="h-10 px-3.5 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238]"
+              className="h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
             />
             <input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Повторите пароль"
-              className="h-10 px-3.5 rounded-xl border border-neutral-200 text-sm focus:outline-none focus:border-[#FF5238]"
+              className="h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
             />
           </div>
           <button
             type="submit"
             disabled={savingPassword || !newPassword}
-            className="h-9 px-4 rounded-xl bg-[#141416] hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="h-10 px-4 rounded-xl bg-[#141416] hover:bg-neutral-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {savingPassword ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -173,21 +262,64 @@ export function SettingsPage() {
         </form>
       </section>
 
-      {/* Уведомления */}
-      <section className="bg-white rounded-2xl border border-neutral-200/80 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416]">
-          <Bell className="w-4 h-4 text-[#FF5238]" />
-          <span>Уведомления</span>
+      {/* Уведомления и звуки */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+            <Bell className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+            <span>Уведомления и звуки</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => playNotificationSound(true)}
+            className="h-8 px-3 rounded-lg bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Проверить звук</span>
+          </button>
         </div>
 
-        <div className="divide-y divide-neutral-100">
+        <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+          <div className="py-3 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                Звуковые сигналы
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                Воспроизводить звук при новых уведомлениях и сообщениях
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundsOn}
+              onClick={handleToggleSound}
+              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
+                soundsOn
+                  ? 'bg-[#FF5238] dark:bg-blue-600'
+                  : 'bg-neutral-300 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                  soundsOn ? 'translate-x-5.5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+
           {notificationItems.map((item) => {
             const enabled = profile[item.key];
             return (
               <div key={item.key} className="py-3 flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-[#141416]">{item.title}</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">{item.subtitle}</p>
+                  <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                    {item.subtitle}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -195,7 +327,9 @@ export function SettingsPage() {
                   aria-checked={enabled}
                   onClick={() => handleTogglePref(item.key)}
                   className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                    enabled ? 'bg-[#FF5238]' : 'bg-neutral-300'
+                    enabled
+                      ? 'bg-[#FF5238] dark:bg-blue-600'
+                      : 'bg-neutral-300 dark:bg-slate-700'
                   }`}
                 >
                   <span
@@ -211,14 +345,14 @@ export function SettingsPage() {
       </section>
 
       {/* Безопасность и выход */}
-      <section className="bg-white rounded-2xl border border-neutral-200/80 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
             <Shield className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-sm font-bold text-[#141416]">Выход из сессии</p>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <p className="text-sm font-bold text-[#141416] dark:text-slate-100">Выход из сессии</p>
+            <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
               Завершить текущий сеанс работы в браузере
             </p>
           </div>
@@ -227,7 +361,7 @@ export function SettingsPage() {
         <button
           type="button"
           onClick={() => setConfirmSignOut(true)}
-          className="h-10 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+          className="h-10 px-4 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/15 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           <span>Выйти из аккаунта</span>

@@ -13,7 +13,7 @@ export function BrandLogo({
   return (
     <div className="inline-flex items-center gap-2.5 select-none whitespace-nowrap shrink-0">
       <div
-        className={`${iconBox} bg-gradient-to-br from-[#FF7A2F] via-[#FF5238] to-[#E03521] flex items-center justify-center shadow-sm shadow-[#FF5238]/25`}
+        className={`${iconBox} bg-gradient-to-br from-[#FF7A2F] via-[#FF5238] to-[#E03521] dark:from-blue-400 dark:via-blue-600 dark:to-indigo-600 flex items-center justify-center shadow-sm shadow-[#FF5238]/25 dark:shadow-blue-500/25`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -37,9 +37,9 @@ export function BrandLogo({
       </div>
       {showWordmark && (
         <span
-          className={`font-display font-extrabold tracking-tight text-[#141416] ${textClass}`}
+          className={`font-display font-extrabold tracking-tight text-[#141416] dark:text-slate-100 ${textClass}`}
         >
-          Message<span className="text-[#FF5238]">Me</span>
+          Message<span className="text-[#FF5238] dark:text-blue-400">Me</span>
         </span>
       )}
     </div>

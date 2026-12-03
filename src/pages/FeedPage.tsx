@@ -16,6 +16,7 @@ interface FeedPageProps {
   onOpenProfile: (userId: string) => void;
   onOpenComments: (post: Post) => void;
   onOpenImage: (url: string) => void;
+  onOpenQuoteRepost: (post: Post) => void;
   externalCreatedPost: Post | null;
   onConsumeExternalPost: () => void;
   commentDelta?: { postId: string; delta: number; seq: number } | null;
@@ -29,6 +30,7 @@ export function FeedPage({
   onOpenProfile,
   onOpenComments,
   onOpenImage,
+  onOpenQuoteRepost,
   externalCreatedPost,
   onConsumeExternalPost,
   commentDelta,
@@ -90,7 +92,12 @@ export function FeedPage({
     if (!externalCreatedPost) return;
     setPosts((prev) => {
       if (prev.some((p) => p.id === externalCreatedPost.id)) return prev;
-      return sort === 'newest' ? [externalCreatedPost, ...prev] : [...prev, externalCreatedPost];
+      const next = prev.map((p) =>
+        externalCreatedPost.repost_of_id && p.id === externalCreatedPost.repost_of_id
+          ? { ...p, reposts_count: p.reposts_count + 1 }
+          : p
+      );
+      return sort === 'newest' ? [externalCreatedPost, ...next] : [...next, externalCreatedPost];
     });
     onConsumeExternalPost();
   }, [externalCreatedPost, onConsumeExternalPost, sort]);
@@ -170,19 +177,19 @@ export function FeedPage({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-7 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] gap-7 items-start">
+    <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] gap-7 items-start">
       {/* Центральная лента */}
       <div className="space-y-4 min-w-0">
         {/* Заголовок и фильтры */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-white border border-neutral-200/80 rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => setScope('all')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 scope === 'all'
-                  ? 'bg-[#FF5238] text-white'
-                  : 'text-neutral-600 hover:text-[#141416]'
+                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                  : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
               }`}
             >
               Все публикации
@@ -190,10 +197,10 @@ export function FeedPage({
             <button
               type="button"
               onClick={() => setScope('following')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 scope === 'following'
-                  ? 'bg-[#FF5238] text-white'
-                  : 'text-neutral-600 hover:text-[#141416]'
+                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                  : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
               }`}
             >
               Подписки
@@ -204,16 +211,16 @@ export function FeedPage({
             <button
               type="button"
               onClick={() => setSort((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
-              className="h-9 px-3 rounded-xl bg-white border border-neutral-200/80 text-xs font-medium text-neutral-600 hover:text-[#141416] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-xs font-medium text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <ArrowDownUp className="w-3.5 h-3.5 text-[#FF5238]" />
+              <ArrowDownUp className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
               <span>{sort === 'newest' ? 'Сначала новые' : 'Сначала старые'}</span>
             </button>
             <button
               type="button"
               onClick={loadInitial}
               aria-label="Обновить ленту"
-              className="w-9 h-9 rounded-xl bg-white border border-neutral-200/80 text-neutral-500 hover:text-[#141416] flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-white flex items-center justify-center cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -237,31 +244,31 @@ export function FeedPage({
             <PostSkeleton />
           </div>
         ) : errorText ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-6 text-center">
-            <p className="text-sm font-semibold text-red-700">{errorText}</p>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-500/30 p-6 text-center">
+            <p className="text-sm font-semibold text-red-700 dark:text-red-300">{errorText}</p>
             <button
               type="button"
               onClick={loadInitial}
-              className="mt-3 px-4 py-2 rounded-xl bg-[#FF5238] text-white text-xs font-semibold cursor-pointer"
+              className="mt-3 px-4 py-2 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer"
             >
               Повторить попытку
             </button>
           </div>
         ) : posts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-neutral-200/80 p-10 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] text-[#FF5238] flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-10 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
               {scope === 'following' ? (
                 <Users className="w-6 h-6" />
               ) : (
                 <Sparkles className="w-6 h-6" />
               )}
             </div>
-            <h2 className="text-base font-bold text-[#141416]">
+            <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
               {scope === 'following'
                 ? 'В ленте подписок пока пусто'
                 : 'Публикаций пока нет'}
             </h2>
-            <p className="mt-1.5 text-sm text-neutral-500 max-w-sm mx-auto">
+            <p className="mt-1.5 text-sm text-neutral-500 dark:text-slate-400 max-w-sm mx-auto">
               {scope === 'following'
                 ? 'Подпишитесь на интересных авторов, чтобы видеть их записи здесь, или переключитесь на все публикации.'
                 : 'Станьте первым, кто поделится записью в MessageMe!'}
@@ -270,7 +277,7 @@ export function FeedPage({
               <button
                 type="button"
                 onClick={() => setScope('all')}
-                className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] text-white text-xs font-semibold cursor-pointer"
+                className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer"
               >
                 Смотреть все публикации
               </button>
@@ -285,6 +292,12 @@ export function FeedPage({
                 onOpenProfile={onOpenProfile}
                 onOpenComments={onOpenComments}
                 onOpenImage={onOpenImage}
+                onOpenQuoteRepost={onOpenQuoteRepost}
+                onRepostCreated={(repost) =>
+                  setPosts((prev) =>
+                    sort === 'newest' ? [repost, ...prev] : [...prev, repost]
+                  )
+                }
                 onPostUpdated={(updated) =>
                   setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
                 }
@@ -296,20 +309,22 @@ export function FeedPage({
 
             <div ref={loadMoreRef} className="py-3 flex justify-center">
               {loadingMore ? (
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-neutral-500">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#FF5238]" />
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-slate-400">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
                   <span>Загружаем ещё публикации...</span>
                 </div>
               ) : hasMore ? (
                 <button
                   type="button"
                   onClick={handleLoadMore}
-                  className="px-4 py-2 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:border-neutral-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-xs font-semibold text-neutral-700 dark:text-slate-200 hover:border-neutral-300 dark:hover:border-slate-700 cursor-pointer"
                 >
                   Загрузить ещё
                 </button>
               ) : (
-                <p className="text-xs text-neutral-400">Вы просмотрели все публикации</p>
+                <p className="text-xs text-neutral-400 dark:text-slate-500">
+                  Вы просмотрели все публикации
+                </p>
               )}
             </div>
           </div>
@@ -318,9 +333,11 @@ export function FeedPage({
 
       {/* Правая панель рекомендаций (на десктопе) */}
       <aside className="hidden lg:block sticky top-6 space-y-4">
-        <div className="bg-white rounded-2xl border border-neutral-200/80 p-5">
-          <h2 className="text-sm font-bold text-[#141416]">Люди в MessageMe</h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5">
+          <h2 className="text-sm font-bold text-[#141416] dark:text-slate-100">
+            Люди в MessageMe
+          </h2>
+          <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
             Новые авторы сообщества
           </p>
 
@@ -329,16 +346,16 @@ export function FeedPage({
               <div className="space-y-3 animate-pulse">
                 {[1, 2, 3].map((n) => (
                   <div key={n} className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-neutral-200" />
+                    <div className="w-9 h-9 rounded-full bg-neutral-200 dark:bg-slate-800" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="h-3 w-24 bg-neutral-200 rounded" />
-                      <div className="h-2.5 w-16 bg-neutral-100 rounded" />
+                      <div className="h-3 w-24 bg-neutral-200 dark:bg-slate-800 rounded" />
+                      <div className="h-2.5 w-16 bg-neutral-100 dark:bg-slate-800/60 rounded" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : suggestions.length === 0 ? (
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-neutral-400 dark:text-slate-500">
                 Пока здесь только вы — пригласите друзей присоединиться!
               </p>
             ) : (
@@ -356,10 +373,10 @@ export function FeedPage({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#141416] group-hover:text-[#FF5238] truncate">
+                      <p className="text-xs font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate">
                         {person.full_name}
                       </p>
-                      <p className="text-[11px] font-mono text-neutral-400 truncate">
+                      <p className="text-[11px] font-mono text-neutral-400 dark:text-slate-500 truncate">
                         @{person.username}
                       </p>
                     </div>
@@ -370,8 +387,8 @@ export function FeedPage({
                     disabled={followBusyId === person.id}
                     className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
                       person.is_following
-                        ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                        : 'bg-[#FFF2EF] text-[#FF5238] hover:bg-[#FF5238] hover:text-white'
+                        ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                        : 'bg-[#FFF2EF] text-[#FF5238] hover:bg-[#FF5238] hover:text-white dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white'
                     }`}
                   >
                     {person.is_following ? (
