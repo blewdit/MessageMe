@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
   Bell,
+  Gem,
   Home,
   LogOut,
   Megaphone,
@@ -57,6 +58,7 @@ export function Sidebar({
     { id: 'channels', label: 'Каналы', icon: Megaphone },
     { id: 'search', label: 'Поиск', icon: Search },
     { id: 'notifications', label: 'Уведомления', icon: Bell, badge: unreadNotifications },
+    { id: 'store', label: 'Донат и PRO', icon: Gem },
     { id: 'profile', label: 'Мой профиль', icon: User },
     { id: 'settings', label: 'Настройки', icon: Settings },
     ...(isAdmin ? [{ id: 'admin' as AppRoute, label: 'Админ-панель', icon: Shield }] : []),
@@ -206,12 +208,20 @@ export function Sidebar({
             src={profile.avatar_url}
             name={profile.full_name}
             username={profile.username}
+            frame={profile.active_frame}
             size="sm"
           />
           <div className="hidden xl:block min-w-0 flex-1">
-            <p className="text-sm font-semibold text-[#141416] dark:text-slate-100 truncate">
-              {profile.full_name}
-            </p>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100 truncate">
+                {profile.full_name}
+              </p>
+              {profile.is_pro && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] font-extrabold shrink-0">
+                  PRO
+                </span>
+              )}
+            </div>
             <p className="text-xs text-neutral-500 dark:text-slate-400 font-mono truncate">
               @{profile.username}
             </p>

@@ -9,6 +9,7 @@ import {
   Loader2,
   MessageCircle,
   Music,
+  Phone,
   Pin,
   PinOff,
   Plus,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { resolveMediaUrl, supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useCall } from '../contexts/CallContext';
 import { useToast } from '../contexts/ToastContext';
 import {
   deleteMessageForEveryone,
@@ -88,6 +90,7 @@ export function MessagesPage({
   onUnreadCountChange,
 }: MessagesPageProps) {
   const { user } = useAuth();
+  const { startAudioCall } = useCall();
   const { showToast } = useToast();
   const userId = user?.id ?? null;
 
@@ -382,11 +385,12 @@ export function MessagesPage({
     const timer = window.setTimeout(async () => {
       try {
         if (!trimmed) {
-          const suggested = await fetchSuggestedProfiles(userId, 12);
-          if (!cancelled) setUserCandidates(suggested);
+          const suggested = await fetchSuggestedProfiles(userId, 5);
+          if (!cancelled) setUserCandidates(suggested.slice(0, 5));
         } else {
           const res = await searchGlobal(trimmed, userId);
-          if (!cancelled) setUserCandidates(res.users.filter((u) => u.id !== userId));
+          if (!cancelled)
+            setUserCandidates(res.users.filter((u) => u.id !== userId).slice(0, 5));
         }
       } catch {
         // ignore
@@ -998,13 +1002,27 @@ export function MessagesPage({
               </div>
 
               {activeConversation && (
-                <button
-                  type="button"
-                  onClick={() => onOpenProfile(activeConversation.other_user.id)}
-                  className="hidden sm:inline-flex h-8 px-3 rounded-lg text-xs font-medium text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Профиль
-                </button>
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <motion.button
+                    whileTap={{ scale: 0.92 }}
+                    type="button"
+                    onClick={() => void startAudioCall(activeConversation.other_user)}
+                    title="Аудиозвонок (для друзей)"
+                    aria-label="Позвонить другу"
+                    className="h-9 px-3 rounded-xl bg-[#FFF2EF] hover:bg-[#FF5238] text-[#FF5238] hover:text-white dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Позвонить</span>
+                  </motion.button>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenProfile(activeConversation.other_user.id)}
+                    className="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-medium text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 items-center transition-colors cursor-pointer"
+                  >
+                    Профиль
+                  </button>
+                </div>
               )}
             </div>
 

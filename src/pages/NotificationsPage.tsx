@@ -8,6 +8,7 @@ import {
   MessageCircle,
   MessageSquare,
   Repeat2,
+  Sparkles,
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -28,6 +29,7 @@ interface NotificationsPageProps {
   onOpenProfile: (userId: string) => void;
   onOpenPostById: (postId: string) => void;
   onOpenConversation: (conversationId: string) => void;
+  onOpenStore?: () => void;
 }
 
 type NotifFilter = 'all' | 'unread' | 'messages' | 'activity';
@@ -37,6 +39,7 @@ export function NotificationsPage({
   onOpenProfile,
   onOpenPostById,
   onOpenConversation,
+  onOpenStore,
 }: NotificationsPageProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -117,6 +120,8 @@ export function NotificationsPage({
 
     if (item.type === 'follow') {
       onOpenProfile(item.actor_id);
+    } else if (item.type === 'store') {
+      onOpenStore?.();
     } else if (
       (item.type === 'like' || item.type === 'comment' || item.type === 'repost') &&
       item.post_id
@@ -237,7 +242,9 @@ export function NotificationsPage({
                     ? MessageSquare
                     : item.type === 'repost'
                       ? Repeat2
-                      : MessageCircle;
+                      : item.type === 'store'
+                        ? Sparkles
+                        : MessageCircle;
 
             const actionLabel =
               item.type === 'follow'
@@ -248,7 +255,9 @@ export function NotificationsPage({
                     ? 'прокомментировал(а) вашу публикацию'
                     : item.type === 'repost'
                       ? 'поделился(-ась) вашей публикацией'
-                      : 'отправил(а) вам личное сообщение';
+                      : item.type === 'store'
+                        ? 'обновил(а) статус вашего донат-заказа'
+                        : 'отправил(а) вам личное сообщение';
 
             const badgeColors =
               item.type === 'follow'
@@ -259,7 +268,9 @@ export function NotificationsPage({
                     ? 'bg-amber-500 text-white border-white dark:border-slate-900'
                     : item.type === 'repost'
                       ? 'bg-violet-500 text-white border-white dark:border-slate-900'
-                      : 'bg-[#FF5238] dark:bg-blue-600 text-white border-white dark:border-slate-900';
+                      : item.type === 'store'
+                        ? 'bg-amber-500 text-white border-white dark:border-slate-900'
+                        : 'bg-[#FF5238] dark:bg-blue-600 text-white border-white dark:border-slate-900';
 
             return (
               <motion.button

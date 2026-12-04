@@ -25,7 +25,7 @@ export async function searchGlobal(
       .select('id, username, full_name, bio, avatar_url')
       .eq('onboarding_completed', true)
       .or(`username.ilike.${pattern},full_name.ilike.${pattern}`)
-      .limit(20),
+      .limit(5),
     supabase
       .from('follows')
       .select('following_id')

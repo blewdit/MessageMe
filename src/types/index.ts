@@ -4,6 +4,7 @@ export type AppRoute =
   | 'channels'
   | 'search'
   | 'notifications'
+  | 'store'
   | 'profile'
   | 'settings'
   | 'admin';
@@ -11,6 +12,8 @@ export type AppRoute =
 export type FeedScope = 'all' | 'following';
 export type FeedSort = 'newest' | 'oldest';
 export type UserRole = 'user' | 'admin';
+
+export type AvatarFrameId = 'gold' | 'neon' | 'emerald' | 'fire';
 
 export interface Profile {
   id: string;
@@ -30,6 +33,10 @@ export interface Profile {
   notify_messages: boolean;
   last_seen_at?: string | null;
   show_last_seen?: boolean;
+  is_pro?: boolean;
+  pro_until?: string | null;
+  active_frame?: AvatarFrameId | null;
+  supporter_badge?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -148,7 +155,7 @@ export interface Message {
   reactions?: MessageReaction[];
 }
 
-export type NotificationType = 'follow' | 'like' | 'comment' | 'message' | 'repost';
+export type NotificationType = 'follow' | 'like' | 'comment' | 'message' | 'repost' | 'store';
 
 export interface AppNotification {
   id: string;
@@ -185,6 +192,7 @@ export interface Channel {
   avatar_url: string | null;
   cover_url: string | null;
   allow_comments: boolean;
+  is_verified?: boolean;
   pinned_post_id: string | null;
   created_at: string;
   updated_at: string;
@@ -231,3 +239,75 @@ export interface ChannelPostComment {
   created_at: string;
   author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
 }
+
+export type CallStatus = 'ringing' | 'active' | 'ended' | 'declined' | 'missed';
+
+export interface CallSession {
+  id: string;
+  caller_id: string;
+  callee_id: string;
+  status: CallStatus;
+  offer: RTCSessionDescriptionInit | null;
+  answer: RTCSessionDescriptionInit | null;
+  caller_candidates: RTCIceCandidateInit[];
+  callee_candidates: RTCIceCandidateInit[];
+  started_at: string | null;
+  ended_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CryptoNetworkId = 'TON' | 'USDT_TRC20' | 'USDT_TON' | 'ETH' | 'BTC' | 'SOL';
+
+export interface CryptoWallet {
+  network: CryptoNetworkId;
+  label: string;
+  symbol: string;
+  address: string;
+  is_enabled: boolean;
+  updated_at: string;
+}
+
+export type StoreOrderStatus = 'awaiting_payment' | 'pending_review' | 'approved' | 'rejected';
+
+export interface StoreItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: 'pro' | 'frame' | 'donate';
+  priceUsd: number;
+  badgeText?: string;
+  framePreview?: AvatarFrameId;
+  features: string[];
+}
+
+export interface StoreOrder {
+  id: string;
+  order_code: string;
+  user_id: string;
+  item_id: string;
+  item_title: string;
+  network: CryptoNetworkId | string;
+  wallet_address: string;
+  amount_usd: number;
+  crypto_amount: string;
+  tx_hash: string | null;
+  note: string;
+  status: StoreOrderStatus;
+  admin_comment: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  buyer?: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+}
+
+export interface UserPerk {
+  id: string;
+  user_id: string;
+  perk_id: string;
+  granted_by_order_id: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+

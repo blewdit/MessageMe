@@ -3,6 +3,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { CallProvider } from './contexts/CallContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider, useToast } from './contexts/ToastContext';
 import {
@@ -32,6 +33,7 @@ import { SearchPage } from './pages/SearchPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StorePage } from './pages/StorePage';
 import { AdminPage } from './pages/AdminPage';
 import { translateError } from './utils/errors';
 import { playMessageSound, playNotificationSound } from './utils/sound';
@@ -48,6 +50,8 @@ function formatNotifBody(type: NotificationType): string {
       return 'подписался(-ась) на ваш профиль';
     case 'message':
       return 'отправил(а) вам личное сообщение';
+    case 'store':
+      return 'обновил(а) статус вашего донат-заказа';
   }
 }
 
@@ -175,6 +179,8 @@ function MessageMeShell() {
                 if (n.type === 'follow') {
                   setViewedProfileId(n.actor_id);
                   setRoute('profile');
+                } else if (n.type === 'store') {
+                  setRoute('store');
                 } else if (n.post_id) {
                   handleOpenPostById(n.post_id);
                 } else {
@@ -317,6 +323,8 @@ function MessageMeShell() {
                 if (row.type === 'follow') {
                   setViewedProfileId(row.actor_id);
                   setRoute('profile');
+                } else if (row.type === 'store') {
+                  setRoute('store');
                 } else if (row.post_id) {
                   handleOpenPostById(row.post_id);
                 } else {
@@ -610,6 +618,13 @@ function MessageMeShell() {
                   onOpenProfile={handleOpenProfile}
                   onOpenPostById={handleOpenPostById}
                   onOpenConversation={handleStartChat}
+                  onOpenStore={() => setRoute('store')}
+                />
+              )}
+
+              {route === 'store' && (
+                <StorePage
+                  onOpenAdmin={isAdmin ? () => setRoute('admin') : undefined}
                 />
               )}
 
@@ -634,7 +649,13 @@ function MessageMeShell() {
               )}
 
               {route === 'admin' && isAdmin && (
-                <AdminPage onOpenProfile={handleOpenProfile} />
+                <AdminPage
+                  onOpenProfile={handleOpenProfile}
+                  onOpenChannel={(handle) => {
+                    setInitialChannelHandle(handle);
+                    setRoute('channels');
+                  }}
+                />
               )}
             </motion.div>
           </AnimatePresence>
@@ -707,7 +728,9 @@ export default function App() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <MessageMeShell />
+            <CallProvider>
+              <MessageMeShell />
+            </CallProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

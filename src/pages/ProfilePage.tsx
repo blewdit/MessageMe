@@ -2,16 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
+  Crown,
   FileText,
+  HeartHandshake,
   Loader2,
   MessageCircle,
   Pencil,
+  Phone,
   UserCheck,
   UserPlus,
 } from 'lucide-react';
 import { resolveMediaUrl } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useCall } from '../contexts/CallContext';
 import { useToast } from '../contexts/ToastContext';
+import { checkAreFriends } from '../services/callService';
 import { fetchProfileById } from '../services/profilesService';
 import { fetchFeedPosts } from '../services/postsService';
 import { fetchProfileStats, toggleFollowUser } from '../services/followsService';
@@ -51,6 +56,7 @@ export function ProfilePage({
   repostDelta,
 }: ProfilePageProps) {
   const { user, profile: myProfile } = useAuth();
+  const { startAudioCall } = useCall();
   const { showToast } = useToast();
 
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -60,6 +66,7 @@ export function ProfilePage({
     postsCount: 0,
     isFollowing: false,
   });
+  const [isMutualFriend, setIsMutualFriend] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -78,7 +85,7 @@ export function ProfilePage({
     if (!user) return;
     setLoading(true);
     try {
-      const [prof, st, feedRes] = await Promise.all([
+      const [prof, st, feedRes, mutual] = await Promise.all([
         fetchProfileById(profileUserId),
         fetchProfileStats(profileUserId, user.id),
         fetchFeedPosts({
@@ -89,10 +96,14 @@ export function ProfilePage({
           pageSize: 10,
           authorId: profileUserId,
         }),
+        user.id !== profileUserId
+          ? checkAreFriends(user.id, profileUserId).catch(() => false)
+          : Promise.resolve(false),
       ]);
 
       setProfile(prof);
       setStats(st);
+      setIsMutualFriend(mutual);
       setPosts(feedRes.posts);
       setHasMore(feedRes.hasMore);
       setPage(0);
@@ -141,6 +152,10 @@ export function ProfilePage({
     setFollowBusy(true);
     try {
       const nextState = await toggleFollowUser(user.id, profile.id, stats.isFollowing);
+      const mutual = nextState
+        ? await checkAreFriends(user.id, profile.id).catch(() => false)
+        : false;
+      setIsMutualFriend(mutual);
       setStats((prev) => ({
         ...prev,
         isFollowing: nextState,
@@ -272,6 +287,7 @@ export function ProfilePage({
                 name={profile.full_name}
                 username={profile.username}
                 size="xl"
+                frame={profile.active_frame}
               />
             </button>
 
@@ -287,6 +303,17 @@ export function ProfilePage({
                 </button>
               ) : (
                 <>
+                  {isMutualFriend && (
+                    <button
+                      type="button"
+                      onClick={() => void startAudioCall(profile)}
+                      className="h-10 px-4 rounded-xl border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-sm font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span>Позвонить</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={handleMessageClick}
@@ -326,9 +353,29 @@ export function ProfilePage({
           </div>
 
           <div className="mt-4">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#141416] dark:text-slate-100">
-              {profile.full_name}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#141416] dark:text-slate-100">
+                {profile.full_name}
+              </h1>
+              {profile.is_pro &&
+                (!profile.pro_until || new Date(profile.pro_until).getTime() > Date.now()) && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-extrabold shadow-xs">
+                    <Crown className="w-3 h-3" />
+                    PRO
+                  </span>
+                )}
+              {profile.supporter_badge && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/25 text-[11px] font-bold">
+                  <HeartHandshake className="w-3 h-3" />
+                  Меценат
+                </span>
+              )}
+              {isMutualFriend && !isOwnProfile && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+                  В друзьях
+                </span>
+              )}
+            </div>
             {profile.username && (
               <p className="text-sm font-mono text-neutral-500 dark:text-slate-400">
                 @{profile.username}

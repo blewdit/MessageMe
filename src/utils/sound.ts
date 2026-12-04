@@ -286,3 +286,61 @@ export function playReactionSound(overrideVolume?: number): void {
     overrideVolume
   );
 }
+
+export function playCallConnectedSound(): void {
+  void playSequence(
+    [
+      { freq: 523.25, start: 0, dur: 0.08, basePeak: 0.25, type: 'sine' },
+      { freq: 783.99, start: 0.07, dur: 0.14, basePeak: 0.25, type: 'sine' },
+    ],
+    false
+  );
+}
+
+export function playCallEndedSound(): void {
+  void playSequence(
+    [
+      { freq: 523.25, start: 0, dur: 0.09, basePeak: 0.22, type: 'sine' },
+      { freq: 392.0, start: 0.08, dur: 0.18, basePeak: 0.2, type: 'sine' },
+    ],
+    false
+  );
+}
+
+let activeCallToneTimer: number | null = null;
+
+export function stopCallTones(): void {
+  if (activeCallToneTimer !== null) {
+    window.clearInterval(activeCallToneTimer);
+    activeCallToneTimer = null;
+  }
+}
+
+export function startCallRingtone(): void {
+  stopCallTones();
+  const playPulse = () => {
+    void playSequence(
+      [
+        { freq: 659.25, start: 0, dur: 0.14, basePeak: 0.34, type: 'sine' },
+        { freq: 880.0, start: 0.15, dur: 0.14, basePeak: 0.34, type: 'sine' },
+        { freq: 987.77, start: 0.3, dur: 0.24, basePeak: 0.32, type: 'sine' },
+      ],
+      false
+    );
+  };
+  playPulse();
+  activeCallToneTimer = window.setInterval(playPulse, 2100);
+}
+
+export function startDialTone(): void {
+  stopCallTones();
+  const playBeep = () => {
+    void playSequence(
+      [{ freq: 425, start: 0, dur: 0.65, basePeak: 0.18, type: 'sine' }],
+      false
+    );
+  };
+  playBeep();
+  activeCallToneTimer = window.setInterval(playBeep, 2400);
+}
+

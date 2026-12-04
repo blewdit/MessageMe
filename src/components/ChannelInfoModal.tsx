@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  BadgeCheck,
   Bell,
   BellOff,
   Calendar,
@@ -156,8 +157,14 @@ export function ChannelInfoModal({
               </div>
 
               <div className="mt-3.5">
-                <h2 className="text-xl font-extrabold text-[#141416] dark:text-slate-100 break-words">
-                  {channel.title}
+                <h2 className="text-xl font-extrabold text-[#141416] dark:text-slate-100 break-words flex items-center gap-1.5 flex-wrap">
+                  <span>{channel.title}</span>
+                  {channel.is_verified && (
+                    <BadgeCheck
+                      className="w-5 h-5 text-sky-500 dark:text-blue-400 shrink-0"
+                      aria-label="Верифицированный канал"
+                    />
+                  )}
                 </h2>
                 <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400 tabular-nums">
                   <span className="font-mono">@{channel.handle}</span>

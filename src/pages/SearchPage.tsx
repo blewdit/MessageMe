@@ -3,7 +3,6 @@ import { Loader2, MessageCircle, Search as SearchIcon, UserCheck, UserPlus, X } 
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { searchGlobal } from '../services/searchService';
-import { fetchSuggestedProfiles } from '../services/profilesService';
 import { toggleFollowUser } from '../services/followsService';
 import { getOrCreateDirectConversation } from '../services/chatService';
 import type { FollowUser, Post } from '../types';
@@ -39,17 +38,9 @@ export function SearchPage({
   const [tab, setTab] = useState<SearchTab>('all');
   const [users, setUsers] = useState<FollowUser[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [recommended, setRecommended] = useState<FollowUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
   const [busyChatId, setBusyChatId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    fetchSuggestedProfiles(user.id, 10)
-      .then((list) => setRecommended(list))
-      .catch(() => {});
-  }, [user]);
 
   useEffect(() => {
     if (!commentDelta) return;
@@ -113,7 +104,6 @@ export function SearchPage({
       const updater = (list: FollowUser[]) =>
         list.map((u) => (u.id === target.id ? { ...u, is_following: next } : u));
       setUsers(updater);
-      setRecommended(updater);
     } catch (err) {
       showToast(translateError(err), 'error');
     } finally {
@@ -135,7 +125,7 @@ export function SearchPage({
   };
 
   const hasQuery = query.trim().length > 0;
-  const displayedUsers = hasQuery ? users : recommended;
+  const displayedUsers = users.slice(0, 5);
 
   return (
     <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
@@ -193,18 +183,30 @@ export function SearchPage({
         </div>
       )}
 
-      {loading ? (
+      {!hasQuery ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-8 sm:p-10 text-center space-y-2.5">
+          <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto">
+            <SearchIcon className="w-6 h-6" />
+          </div>
+          <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+            Введите запрос для поиска
+          </h2>
+          <p className="text-xs sm:text-sm text-neutral-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+            Укажите имя, @username или слово из публикации. Показывается до 5 наиболее подходящих людей.
+          </p>
+        </div>
+      ) : loading ? (
         <div className="py-12 flex items-center justify-center gap-2 text-sm text-neutral-500 dark:text-slate-400">
           <Loader2 className="w-5 h-5 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Ищем...</span>
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Пользователи */}
+          {/* Пользователи (максимум 5) */}
           {(tab === 'all' || tab === 'users') && (
             <section className="space-y-3">
               <h2 className="text-sm font-bold text-neutral-600 dark:text-slate-400">
-                {hasQuery ? 'Пользователи' : 'Участники сообщества'}
+                Пользователи (показано до 5)
               </h2>
 
               {displayedUsers.length === 0 ? (

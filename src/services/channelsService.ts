@@ -20,6 +20,7 @@ interface RawChannelRow {
   avatar_url: string | null;
   cover_url: string | null;
   allow_comments: boolean;
+  is_verified?: boolean;
   pinned_post_id: string | null;
   created_at: string;
   updated_at: string;
@@ -54,10 +55,23 @@ interface RawChannelPostRow {
 }
 
 const CHANNEL_SELECT = `
+  id, owner_id, title, handle, description, avatar_url, cover_url, allow_comments, is_verified, pinned_post_id, created_at, updated_at,
+  owner:profiles!channels_owner_id_fkey(id, username, full_name, avatar_url),
+  channel_subscribers(count)
+`;
+
+const CHANNEL_SELECT_LEGACY = `
   id, owner_id, title, handle, description, avatar_url, cover_url, allow_comments, pinned_post_id, created_at, updated_at,
   owner:profiles!channels_owner_id_fkey(id, username, full_name, avatar_url),
   channel_subscribers(count)
 `;
+
+function isVerifiedColumnMissing(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code: unknown }).code) : '';
+  const msg = 'message' in error ? String((error as { message: unknown }).message).toLowerCase() : '';
+  return code === '42703' || msg.includes('is_verified');
+}
 
 const CHANNEL_POST_SELECT = `
   id, channel_id, author_id, content, image_url, audio_url, audio_title, views_count, created_at, updated_at,
@@ -139,6 +153,7 @@ async function hydrateChannels(
       avatar_url: row.avatar_url,
       cover_url: row.cover_url,
       allow_comments: row.allow_comments,
+      is_verified: Boolean(row.is_verified),
       pinned_post_id: row.pinned_post_id,
       created_at: row.created_at,
       updated_at: row.updated_at,
@@ -157,11 +172,21 @@ async function hydrateChannels(
 
 export async function fetchChannels(currentUserId: string): Promise<Channel[]> {
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('channels')
     .select(CHANNEL_SELECT)
     .order('updated_at', { ascending: false })
     .limit(120);
+
+  if (error && isVerifiedColumnMissing(error)) {
+    const fallback = await supabase
+      .from('channels')
+      .select(CHANNEL_SELECT_LEGACY)
+      .order('updated_at', { ascending: false })
+      .limit(120);
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) throw error;
   return hydrateChannels((data || []) as unknown as RawChannelRow[], currentUserId);
@@ -172,11 +197,21 @@ export async function fetchChannelById(
   currentUserId: string
 ): Promise<Channel | null> {
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('channels')
     .select(CHANNEL_SELECT)
     .eq('id', channelId)
     .maybeSingle();
+
+  if (error && isVerifiedColumnMissing(error)) {
+    const fallback = await supabase
+      .from('channels')
+      .select(CHANNEL_SELECT_LEGACY)
+      .eq('id', channelId)
+      .maybeSingle();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) throw error;
   if (!data) return null;
@@ -191,11 +226,21 @@ export async function fetchChannelByHandle(
   const normalized = normalizeChannelHandle(handle);
   if (!normalized) return null;
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('channels')
     .select(CHANNEL_SELECT)
     .ilike('handle', normalized)
     .maybeSingle();
+
+  if (error && isVerifiedColumnMissing(error)) {
+    const fallback = await supabase
+      .from('channels')
+      .select(CHANNEL_SELECT_LEGACY)
+      .ilike('handle', normalized)
+      .maybeSingle();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) throw error;
   if (!data) return null;
@@ -248,19 +293,31 @@ export async function createChannel(params: {
   const normalizedHandle = normalizeChannelHandle(params.handle);
   const supabase = requireSupabase();
 
-  const { data, error } = await supabase
+  const payload = {
+    owner_id: params.ownerId,
+    title: params.title.trim(),
+    handle: normalizedHandle,
+    description,
+    avatar_url: params.avatarUrl ?? null,
+    cover_url: params.coverUrl ?? null,
+    allow_comments: params.allowComments ?? true,
+  };
+
+  let { data, error } = await supabase
     .from('channels')
-    .insert({
-      owner_id: params.ownerId,
-      title: params.title.trim(),
-      handle: normalizedHandle,
-      description,
-      avatar_url: params.avatarUrl ?? null,
-      cover_url: params.coverUrl ?? null,
-      allow_comments: params.allowComments ?? true,
-    })
+    .insert(payload)
     .select(CHANNEL_SELECT)
     .single();
+
+  if (error && isVerifiedColumnMissing(error)) {
+    const fallback = await supabase
+      .from('channels')
+      .insert(payload)
+      .select(CHANNEL_SELECT_LEGACY)
+      .single();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) throw error;
   const hydrated = await hydrateChannels([data as unknown as RawChannelRow], params.ownerId);
@@ -293,19 +350,32 @@ export async function updateChannel(params: {
   }
 
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  const payload = {
+    title: params.title.trim(),
+    handle: normalizeChannelHandle(params.handle),
+    description,
+    avatar_url: params.avatarUrl,
+    cover_url: params.coverUrl,
+    allow_comments: params.allowComments,
+  };
+
+  let { data, error } = await supabase
     .from('channels')
-    .update({
-      title: params.title.trim(),
-      handle: normalizeChannelHandle(params.handle),
-      description,
-      avatar_url: params.avatarUrl,
-      cover_url: params.coverUrl,
-      allow_comments: params.allowComments,
-    })
+    .update(payload)
     .eq('id', params.channelId)
     .select(CHANNEL_SELECT)
     .single();
+
+  if (error && isVerifiedColumnMissing(error)) {
+    const fallback = await supabase
+      .from('channels')
+      .update(payload)
+      .eq('id', params.channelId)
+      .select(CHANNEL_SELECT_LEGACY)
+      .single();
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) throw error;
   const hydrated = await hydrateChannels(

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
+  Gem,
   Home,
   Megaphone,
   MessageCircle,
@@ -93,6 +94,16 @@ export function MobileTopBar({
           {savedAccountsCount > 1 && (
             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF5238] dark:bg-blue-500" />
           )}
+        </motion.button>
+
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          type="button"
+          onClick={() => onNavigate('store')}
+          aria-label="Донат и магазин PRO"
+          className="w-9 h-9 rounded-xl text-amber-500 dark:text-amber-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+        >
+          <Gem className="w-4 h-4" />
         </motion.button>
 
         {isAdmin && (

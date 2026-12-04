@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDown,
   ArrowLeft,
+  BadgeCheck,
   Bell,
   BellOff,
   Check,
@@ -404,6 +405,8 @@ export function ChannelsPage({
                     cover_url: row.cover_url !== undefined ? row.cover_url : c.cover_url,
                     allow_comments:
                       row.allow_comments !== undefined ? row.allow_comments : c.allow_comments,
+                    is_verified:
+                      row.is_verified !== undefined ? row.is_verified : c.is_verified,
                     pinned_post_id:
                       row.pinned_post_id !== undefined ? row.pinned_post_id : c.pinned_post_id,
                     updated_at: row.updated_at ?? c.updated_at,
@@ -994,13 +997,16 @@ export function ChannelsPage({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <p
-                        className={`text-sm font-bold truncate ${
+                        className={`text-sm font-bold truncate flex items-center gap-1 ${
                           active
                             ? 'text-[#C72B16] dark:text-blue-300'
                             : 'text-[#141416] dark:text-slate-100'
                         }`}
                       >
-                        {ch.title}
+                        <span className="truncate">{ch.title}</span>
+                        {ch.is_verified && (
+                          <BadgeCheck className="w-3.5 h-3.5 text-sky-500 dark:text-blue-400 shrink-0" />
+                        )}
                       </p>
                       <span className="text-[11px] text-neutral-400 dark:text-slate-500 shrink-0 tabular-nums">
                         {formatRelativeTime(ch.last_post?.created_at || ch.updated_at)}
@@ -1102,8 +1108,11 @@ export function ChannelsPage({
                     size="sm"
                   />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
-                      {activeChannel.title}
+                    <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors flex items-center gap-1">
+                      <span className="truncate">{activeChannel.title}</span>
+                      {activeChannel.is_verified && (
+                        <BadgeCheck className="w-4 h-4 text-sky-500 dark:text-blue-400 shrink-0" />
+                      )}
                     </p>
                     <p className="text-xs text-neutral-400 dark:text-slate-500 truncate tabular-nums">
                       <span className="font-mono">@{activeChannel.handle}</span>

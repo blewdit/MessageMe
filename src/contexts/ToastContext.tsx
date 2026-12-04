@@ -8,6 +8,7 @@ import {
   MessageCircle,
   MessageSquare,
   Repeat2,
+  Sparkles,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -89,7 +90,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     ? Repeat2
                     : banner.type === 'follow'
                       ? UserPlus
-                      : MessageCircle;
+                      : banner.type === 'store'
+                        ? Sparkles
+                        : MessageCircle;
 
             const typeLabel =
               banner.type === 'like'
@@ -100,7 +103,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     ? 'Репост публикации'
                     : banner.type === 'follow'
                       ? 'Новый подписчик'
-                      : 'Новое сообщение';
+                      : banner.type === 'store'
+                        ? 'Покупка и бонусы'
+                        : 'Новое сообщение';
 
             const badgeColor =
               banner.type === 'like'
@@ -109,7 +114,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   ? 'bg-emerald-500 text-white'
                   : banner.type === 'follow'
                     ? 'bg-violet-500 text-white'
-                    : 'bg-[#FF5238] dark:bg-blue-600 text-white';
+                    : banner.type === 'store'
+                      ? 'bg-amber-500 text-white'
+                      : 'bg-[#FF5238] dark:bg-blue-600 text-white';
 
             const progressColor =
               banner.type === 'like'
@@ -118,7 +125,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   ? 'bg-emerald-500'
                   : banner.type === 'follow'
                     ? 'bg-violet-500'
-                    : 'bg-[#FF5238] dark:bg-blue-500';
+                    : banner.type === 'store'
+                      ? 'bg-amber-500'
+                      : 'bg-[#FF5238] dark:bg-blue-500';
 
             return (
               <motion.div
