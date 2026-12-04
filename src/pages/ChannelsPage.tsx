@@ -1360,6 +1360,7 @@ export function ChannelsPage({
                                 src={validImg}
                                 alt="Изображение в канале"
                                 referrerPolicy="no-referrer"
+                                loading="lazy"
                                 onClick={() => onOpenImage(validImg)}
                                 className="w-full max-h-[440px] object-cover rounded-xl bg-neutral-100 dark:bg-slate-800 cursor-zoom-in"
                               />

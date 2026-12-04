@@ -26,6 +26,7 @@ import {
 } from '../services/profilesService';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { translateError } from '../utils/errors';
 import { validatePassword } from '../utils/validators';
@@ -261,6 +262,9 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
           </motion.button>
         </div>
       </section>
+
+      {/* Установка PWA на устройство */}
+      <PWAInstallButton variant="settings" />
 
       {/* Мультиаккаунт (Твинки) и сессия */}
       <section className="mm-card p-5 sm:p-6 space-y-4">

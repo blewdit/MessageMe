@@ -20,6 +20,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import type { AppRoute, Profile } from '../types';
 import { BrandLogo } from './BrandLogo';
 import { Avatar } from './Avatar';
+import { PWAInstallButton } from './PWAInstallButton';
 import { SoundMixerButton } from './SoundMixerButton';
 import { VerifiedBadge } from './VerifiedBadge';
 
@@ -217,6 +218,8 @@ export function Sidebar({
             </motion.button>
 
             <SoundMixerButton placement="sidebar" />
+
+            <PWAInstallButton variant="sidebar" />
 
             <motion.button
               whileTap={{ scale: 0.96 }}

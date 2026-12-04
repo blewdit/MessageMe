@@ -22,6 +22,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import type { AppRoute } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 import { SoundMixerButton } from './SoundMixerButton';
 
 interface MobileNavProps {
@@ -66,13 +67,13 @@ export function MobileTopBar({
           <BrandLogo size="sm" />
         </button>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           <motion.button
             whileTap={{ scale: 0.95 }}
             type="button"
             onClick={onOpenComposer}
             aria-label="Создать запись"
-            className="h-9 px-3 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-10 min-h-[40px] px-3 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <PenSquare className="w-3.5 h-3.5" />
             <span>Пост</span>
@@ -83,7 +84,7 @@ export function MobileTopBar({
             type="button"
             onClick={() => onNavigate('search')}
             aria-label="Поиск"
-            className="w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+            className="w-11 h-11 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
           >
             <Search className="w-[18px] h-[18px]" />
           </motion.button>
@@ -93,7 +94,7 @@ export function MobileTopBar({
             type="button"
             onClick={() => onNavigate('notifications')}
             aria-label="Уведомления"
-            className="relative w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+            className="relative w-11 h-11 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
           >
             <Bell className="w-[18px] h-[18px]" />
             {unreadNotifications > 0 && (
@@ -109,7 +110,7 @@ export function MobileTopBar({
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Дополнительное меню"
             aria-expanded={menuOpen}
-            className={`w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+            className={`w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
               menuOpen
                 ? 'bg-[#FFF2EF] dark:bg-blue-950/70 text-[#FF5238] dark:text-blue-400'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -228,6 +229,11 @@ export function MobileTopBar({
                     <ChevronRight className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                   </button>
                 )}
+
+                <PWAInstallButton
+                  variant="mobile-menu"
+                  onActionTaken={() => setMenuOpen(false)}
+                />
               </div>
 
               <SoundMixerButton placement="inline" />

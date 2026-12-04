@@ -267,6 +267,7 @@ export function ProfilePage({
               src={safeCoverUrl}
               alt="Обложка профиля"
               referrerPolicy="no-referrer"
+              loading="lazy"
               onClick={() => onOpenImage(safeCoverUrl)}
               className="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.015]"
             />

@@ -1,7 +1,21 @@
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  try {
+    registerSW({
+      immediate: true,
+      onRegisterError() {
+        // Игнорируем ошибку регистрации SW в ограниченных iframe-окружениях
+      },
+    });
+  } catch {
+    // ignore
+  }
+}
 
 const RELOAD_STORAGE_KEY = 'messageme_last_chunk_reload';
 const RELOAD_NAME_PREFIX = 'messageme_reload:';

@@ -417,6 +417,7 @@ export function PostCard({
                   src={safeEmbeddedImage}
                   alt="Изображение репоста"
                   referrerPolicy="no-referrer"
+                  loading="lazy"
                   className="w-full max-h-72 object-cover"
                 />
               </button>

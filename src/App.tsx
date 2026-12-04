@@ -559,7 +559,7 @@ function MessageMeShell() {
   const isAdmin = profile.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#070B14] flex flex-col">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#070B14] flex flex-col overflow-x-clip">
       <OfflineBanner />
 
       <div className="flex-1 flex flex-col md:flex-row min-w-0">

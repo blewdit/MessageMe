@@ -1428,6 +1428,7 @@ export function MessagesPage({
                                         src={safeImg}
                                         alt="Вложение"
                                         referrerPolicy="no-referrer"
+                                        loading="lazy"
                                         className="max-h-64 w-auto object-cover rounded-xl hover:scale-[1.015] transition-transform duration-200"
                                       />
                                     </button>
