@@ -518,26 +518,26 @@ function MessageMeShell() {
 
   if (!profile && profileError) {
     return (
-      <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-neutral-200 dark:border-slate-800 p-7 text-center shadow-sm space-y-4">
-          <h1 className="text-lg font-extrabold text-[#141416] dark:text-slate-100">
+      <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#070B14] flex items-center justify-center p-4">
+        <div className="w-full max-w-md mm-card rounded-2xl p-7 text-center space-y-4">
+          <h1 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
             Не удалось загрузить профиль
           </h1>
-          <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             {profileError}
           </p>
           <div className="flex items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => void refreshProfile()}
-              className="h-10 px-4 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer hover:opacity-95"
+              className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               Повторить
             </button>
             <button
               type="button"
               onClick={() => void signOut({ forgetAccount: false })}
-              className="h-10 px-4 rounded-xl bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-200 text-xs font-semibold cursor-pointer hover:opacity-90"
+              className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer transition-colors"
             >
               Выйти
             </button>
@@ -559,7 +559,7 @@ function MessageMeShell() {
   const isAdmin = profile.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex flex-col">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-[#070B14] flex flex-col">
       <OfflineBanner />
 
       <div className="flex-1 flex flex-col md:flex-row min-w-0">
@@ -584,14 +584,14 @@ function MessageMeShell() {
           onOpenAccountSwitcher={() => setAccountSwitcherOpen(true)}
         />
 
-        <main className="flex-1 min-w-0 pb-16 md:pb-0">
+        <main className="flex-1 min-w-0 pb-[calc(3.25rem+env(safe-area-inset-bottom))] md:pb-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={route === 'profile' ? `profile-${targetProfileId}` : route}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
               className="min-h-full"
             >
               {route === 'feed' && (

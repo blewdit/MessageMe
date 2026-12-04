@@ -168,6 +168,7 @@ export function MessagesPage({
 
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [unlockedStickerPacks, setUnlockedStickerPacks] = useState<Set<string>>(() => new Set());
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [videoRecorderOpen, setVideoRecorderOpen] = useState(false);
@@ -239,6 +240,7 @@ export function MessagesPage({
     setIsRecordingVoice(false);
     setStickerPickerOpen(false);
     setEmojiPickerOpen(false);
+    setAttachMenuOpen(false);
   }, [activeConvId]);
 
   useEffect(() => {
@@ -895,21 +897,21 @@ export function MessagesPage({
   }, [activeConversation, messages]);
 
   return (
-    <div className="h-[calc(100dvh-6.5rem)] md:h-screen flex bg-white dark:bg-slate-950 overflow-hidden">
+    <div className="h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] md:h-screen flex bg-[#F7F8FA] dark:bg-slate-950 overflow-hidden">
       {/* Левая колонка: список диалогов */}
       <div
-        className={`w-full md:w-[320px] xl:w-[360px] border-r border-neutral-200/80 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0 ${
+        className={`w-full md:w-[320px] xl:w-[360px] border-r border-slate-200/80 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0 ${
           activeConvId ? 'hidden md:flex' : 'flex'
         }`}
       >
-        <div className="p-4 border-b border-neutral-100 dark:border-slate-800 space-y-3">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-xl font-extrabold text-[#141416] dark:text-slate-100">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Сообщения
             </h1>
             <motion.button
               type="button"
-              whileTap={{ scale: 0.94 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => setNewChatOpen(true)}
               aria-label="Новый диалог"
               className="h-9 px-3 rounded-xl bg-[#FFF2EF] hover:bg-[#FF5238] text-[#FF5238] hover:text-white dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
@@ -920,13 +922,13 @@ export function MessagesPage({
           </div>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={convSearch}
               onChange={(e) => setConvSearch(e.target.value)}
               placeholder="Поиск по диалогам..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F6F6F8] dark:bg-slate-800 text-xs sm:text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F7F8FA] dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-slate-200/70 dark:border-slate-700/60 focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
             />
           </div>
         </div>
@@ -939,10 +941,10 @@ export function MessagesPage({
               <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
                 <MessageCircle className="w-5 h-5" />
               </div>
-              <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {convSearch ? 'Диалоги не найдены' : 'У вас пока нет диалогов'}
               </p>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Нажмите «Новый чат», чтобы начать переписку с пользователем.
               </p>
             </div>
@@ -970,13 +972,13 @@ export function MessagesPage({
                 <motion.button
                   key={conv.id}
                   layout
-                  whileTap={{ scale: 0.985 }}
+                  whileTap={{ scale: 0.99 }}
                   type="button"
                   onClick={() => setActiveConvId(conv.id)}
-                  className={`w-full p-2.5 sm:p-3 rounded-2xl flex items-center gap-3 text-left transition-all cursor-pointer ${
+                  className={`w-full p-2.5 sm:p-3 rounded-2xl flex items-center gap-3 text-left transition-colors cursor-pointer min-h-[60px] ${
                     active
-                      ? 'bg-[#FFF2EF] dark:bg-blue-950/70 shadow-2xs ring-1 ring-[#FF5238]/20 dark:ring-blue-500/30'
-                      : 'hover:bg-neutral-50 dark:hover:bg-slate-800/70'
+                      ? 'bg-[#FFF5F2] dark:bg-blue-950/65 ring-1 ring-[#FF5238]/20 dark:ring-blue-500/30'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <div className="relative shrink-0">
@@ -990,7 +992,7 @@ export function MessagesPage({
                     {presence.isOnline && (
                       <span
                         title="В сети"
-                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"
+                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
                       />
                     )}
                   </div>
@@ -1000,8 +1002,8 @@ export function MessagesPage({
                         <p
                           className={`text-sm font-bold truncate ${
                             active
-                              ? 'text-[#C72B16] dark:text-blue-300'
-                              : 'text-[#141416] dark:text-slate-100'
+                              ? 'text-[#D6361F] dark:text-blue-300'
+                              : 'text-slate-900 dark:text-slate-100'
                           }`}
                         >
                           {conv.other_user.full_name}
@@ -1018,28 +1020,28 @@ export function MessagesPage({
                               />
                             ) : (
                               <Check
-                                className="w-3.5 h-3.5 text-neutral-400 dark:text-slate-500"
+                                className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500"
                                 aria-label="Отправлено"
                               />
                             ))}
-                          <span className="text-[11px] text-neutral-400 dark:text-slate-500 tabular-nums">
+                          <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                             {formatRelativeTime(conv.last_message.created_at)}
                           </span>
                         </div>
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <p className="text-xs text-neutral-500 dark:text-slate-400 truncate">
-                        <span className="text-neutral-400 dark:text-slate-500">{previewPrefix}</span>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        <span className="text-slate-400 dark:text-slate-500">{previewPrefix}</span>
                         {previewText}
                       </p>
                       <AnimatePresence>
                         {conv.unread_count > 0 && (
                           <motion.span
-                            initial={{ scale: 0.4, opacity: 0 }}
+                            initial={{ scale: 0.6, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.4, opacity: 0 }}
-                            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                            exit={{ scale: 0.6, opacity: 0 }}
+                            transition={{ duration: 0.16 }}
                             className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#FF5238] dark:bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums"
                           >
                             {conv.unread_count}
@@ -1064,18 +1066,18 @@ export function MessagesPage({
         {!activeConvId ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-              className="w-16 h-16 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-neutral-200 dark:border-slate-800 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shadow-md mb-4"
+              transition={{ duration: 0.18 }}
+              className="w-14 h-14 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shadow-sm mb-4"
             >
-              <MessageCircle className="w-8 h-8" />
+              <MessageCircle className="w-7 h-7" />
             </motion.div>
             <h2
               className={`text-lg font-bold ${
                 profile?.chat_theme === 'chat_cosmos' || profile?.chat_theme === 'chat_midnight'
                   ? 'text-white'
-                  : 'text-[#141416] dark:text-slate-100'
+                  : 'text-slate-900 dark:text-slate-100'
               }`}
             >
               Выберите диалог
@@ -1084,16 +1086,16 @@ export function MessagesPage({
               className={`mt-1 text-sm max-w-xs ${
                 profile?.chat_theme === 'chat_cosmos' || profile?.chat_theme === 'chat_midnight'
                   ? 'text-slate-300'
-                  : 'text-neutral-500 dark:text-slate-400'
+                  : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              Голосовые, видеосообщения, стикеры, фото и MP3 в обновлённом чате.
+              Голосовые, видеосообщения, стикеры, фото и MP3 в одном пространстве.
             </p>
             <motion.button
-              whileTap={{ scale: 0.96 }}
+              whileTap={{ scale: 0.97 }}
               type="button"
               onClick={() => setNewChatOpen(true)}
-              className="mt-4 h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer shadow-sm"
+              className="mt-4 h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
             >
               Начать новый диалог
             </motion.button>
@@ -1101,13 +1103,13 @@ export function MessagesPage({
         ) : (
           <>
             {/* Шапка чата */}
-            <div className="h-14 sm:h-16 px-3 sm:px-6 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-b border-neutral-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 shrink-0 z-10 shadow-2xs">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="h-14 sm:h-16 px-3 sm:px-6 bg-white/92 dark:bg-slate-900/92 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3 shrink-0 z-10">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveConvId(null)}
                   aria-label="Назад к списку диалогов"
-                  className="md:hidden w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
+                  className="md:hidden w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
@@ -1130,12 +1132,12 @@ export function MessagesPage({
                         activeConversation.other_user.last_seen_at,
                         activeConversation.other_user.show_last_seen
                       ).isOnline && (
-                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
                       )}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1 min-w-0">
-                        <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
+                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
                           {activeConversation.other_user.full_name}
                         </p>
                         {activeConversation.other_user.is_verified && <VerifiedBadge size="xs" />}
@@ -1150,7 +1152,7 @@ export function MessagesPage({
                             className={`text-xs truncate ${
                               presence.isOnline
                                 ? 'font-semibold text-emerald-600 dark:text-emerald-400'
-                                : 'text-neutral-400 dark:text-slate-500'
+                                : 'text-slate-400 dark:text-slate-500'
                             }`}
                           >
                             {presence.text}
@@ -1160,14 +1162,14 @@ export function MessagesPage({
                     </div>
                   </button>
                 ) : (
-                  <div className="h-4 w-32 bg-neutral-200 dark:bg-slate-800 rounded animate-pulse" />
+                  <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
                 )}
               </div>
 
               {activeConversation && (
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <motion.button
-                    whileTap={{ scale: 0.92 }}
+                    whileTap={{ scale: 0.94 }}
                     type="button"
                     onClick={() => void startAudioCall(activeConversation.other_user)}
                     title="Аудиозвонок (для друзей)"
@@ -1181,7 +1183,7 @@ export function MessagesPage({
                   <button
                     type="button"
                     onClick={() => onOpenProfile(activeConversation.other_user.id)}
-                    className="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-medium text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 items-center transition-colors cursor-pointer"
+                    className="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 items-center transition-colors cursor-pointer"
                   >
                     Профиль
                   </button>
@@ -1191,7 +1193,7 @@ export function MessagesPage({
 
             {/* Закреплённое сообщение в чате */}
             {activePinnedMessage && (
-              <div className="px-3 sm:px-6 py-2 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-b border-neutral-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 shrink-0 z-10">
+              <div className="px-3 sm:px-6 py-2 bg-white/92 dark:bg-slate-900/92 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 shrink-0 z-10">
                 <button
                   type="button"
                   onClick={() => scrollToMessage(activePinnedMessage.id)}
@@ -1202,7 +1204,7 @@ export function MessagesPage({
                     <p className="text-[11px] font-bold text-[#FF5238] dark:text-blue-400 leading-tight">
                       Закреплённое сообщение
                     </p>
-                    <p className="text-xs text-neutral-600 dark:text-slate-300 truncate group-hover:text-[#141416] dark:group-hover:text-white">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 truncate group-hover:text-slate-900 dark:group-hover:text-white">
                       {getMessagePreviewLabel(activePinnedMessage)}
                     </p>
                   </div>
@@ -1211,7 +1213,7 @@ export function MessagesPage({
                   type="button"
                   onClick={() => handlePinMessage(null)}
                   aria-label="Открепить сообщение"
-                  className="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
+                  className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1225,17 +1227,17 @@ export function MessagesPage({
               className="flex-1 overflow-y-auto thin-scrollbar px-3 sm:px-6 py-4"
             >
               {loadingMessages ? (
-                <div className="h-full flex items-center justify-center gap-2 text-sm text-neutral-400 dark:text-slate-500">
+                <div className="h-full flex items-center justify-center gap-2 text-sm text-slate-400 dark:text-slate-500">
                   <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
                   <span>Загрузка переписки...</span>
                 </div>
               ) : messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center">
-                  <div className="bg-white/90 dark:bg-slate-900/90 border border-neutral-200/80 dark:border-slate-800 rounded-2xl px-6 py-5 shadow-xs">
-                    <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                  <div className="mm-card px-6 py-5 bg-white/95 dark:bg-slate-900/95">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       Сообщений пока нет
                     </p>
-                    <p className="text-xs text-neutral-500 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                       Отправьте приветствие, эмодзи, фотографию или MP3!
                     </p>
                   </div>
@@ -1311,7 +1313,7 @@ export function MessagesPage({
                       >
                         {showDayDivider && (
                           <div className="my-4 flex justify-center">
-                            <span className="px-3.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-neutral-200/70 dark:border-slate-800 text-[11px] font-semibold text-neutral-500 dark:text-slate-400 shadow-2xs">
+                            <span className="px-3.5 py-1 rounded-full bg-white/92 dark:bg-slate-900/92 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 shadow-2xs">
                               {formatDayDivider(msg.created_at)}
                             </span>
                           </div>
@@ -1321,16 +1323,14 @@ export function MessagesPage({
                           layout="position"
                           initial={{
                             opacity: 0,
-                            x: isMine ? 16 : -16,
-                            y: 10,
-                            scale: 0.93,
+                            x: isMine ? 14 : -14,
+                            y: 8,
+                            scale: 0.96,
                           }}
                           animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
                           transition={{
-                            type: 'spring',
-                            stiffness: 380,
-                            damping: 28,
-                            mass: 0.85,
+                            duration: 0.16,
+                            ease: [0.16, 1, 0.3, 1],
                           }}
                           className={`group flex flex-col ${
                             isMine ? 'items-end' : 'items-start'
@@ -1363,15 +1363,15 @@ export function MessagesPage({
 
                               return (
                                 <motion.div
-                                  whileTap={{ scale: 0.99 }}
+                                  whileTap={{ scale: 0.992 }}
                                   onDoubleClick={() => handleToggleReaction(msg, '❤️', true)}
                                   className={`relative select-text transition-shadow ${
                                     transparentShell
                                       ? 'p-0.5'
-                                      : `px-3.5 py-2.5 shadow-sm ${bubbleRadiusClass} ${
+                                      : `px-3.5 py-2.5 shadow-xs ${bubbleRadiusClass} ${
                                           isMine
-                                            ? 'bg-gradient-to-br from-[#FF5238] to-[#FF742F] dark:from-blue-600 dark:to-blue-500 text-white shadow-[#FF5238]/15 dark:shadow-blue-600/20'
-                                            : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-neutral-200/80 dark:border-slate-800 text-[#141416] dark:text-slate-100'
+                                            ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
+                                            : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100'
                                         }`
                                   }`}
                                 >
@@ -1700,7 +1700,7 @@ export function MessagesPage({
             {/* Панель отправки сообщения */}
             <form
               onSubmit={handleSend}
-              className="relative p-2.5 sm:p-4 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-t border-neutral-200/70 dark:border-slate-800/80 shrink-0"
+              className="relative p-2.5 sm:p-3.5 bg-white/92 dark:bg-slate-900/92 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800/80 shrink-0"
             >
               <AnimatePresence>
                 {(imagePreview || audioFile) && (
@@ -1708,25 +1708,25 @@ export function MessagesPage({
                     initial={{ opacity: 0, height: 0, y: 6 }}
                     animate={{ opacity: 1, height: 'auto', y: 0 }}
                     exit={{ opacity: 0, height: 0, y: 6 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    transition={{ duration: 0.16 }}
                     className="mb-2.5 flex flex-wrap items-center gap-3 max-w-3xl mx-auto overflow-hidden"
                   >
                     {imagePreview && (
                       <motion.div
-                        initial={{ scale: 0.86, opacity: 0 }}
+                        initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="relative inline-block pt-1 pr-1"
                       >
                         <img
                           src={imagePreview}
                           alt="Предпросмотр"
-                          className="h-18 w-18 object-cover rounded-xl border border-neutral-200 dark:border-slate-700 shadow-xs"
+                          className="h-18 w-18 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs"
                         />
                         <button
                           type="button"
                           onClick={clearImage}
                           aria-label="Убрать изображение"
-                          className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-black/75 text-white flex items-center justify-center cursor-pointer hover:bg-black"
+                          className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center cursor-pointer hover:bg-black"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1735,19 +1735,19 @@ export function MessagesPage({
 
                     {audioFile && (
                       <motion.div
-                        initial={{ scale: 0.9, opacity: 0 }}
+                        initial={{ scale: 0.94, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="h-10 pl-3 pr-2 rounded-xl bg-[#FFF2EF] dark:bg-blue-950/60 border border-[#FF5238]/25 dark:border-blue-500/30 flex items-center gap-2 max-w-[260px]"
                       >
                         <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400 shrink-0" />
-                        <span className="text-xs font-medium text-[#141416] dark:text-slate-100 truncate">
+                        <span className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
                           {audioFile.name}
                         </span>
                         <button
                           type="button"
                           onClick={clearAudio}
                           aria-label="Убрать MP3"
-                          className="w-6 h-6 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-neutral-500 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
+                          className="w-6 h-6 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1782,52 +1782,125 @@ export function MessagesPage({
                     className="hidden"
                   />
 
-                  <motion.button
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.9 }}
+                  {/* Мобильная кнопка вложений (+), чтобы не сжимать поле ввода на узких экранах */}
+                  <div className="relative sm:hidden shrink-0">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setEmojiPickerOpen(false);
+                        setStickerPickerOpen(false);
+                        setAttachMenuOpen((v) => !v);
+                      }}
+                      aria-label="Прикрепить медиа"
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                        attachMenuOpen
+                          ? 'bg-[#FFF2EF] dark:bg-blue-500/20 text-[#FF5238] dark:text-blue-400'
+                          : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Plus
+                        className={`w-5 h-5 transition-transform duration-150 ${
+                          attachMenuOpen ? 'rotate-45' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {attachMenuOpen && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-20"
+                            onClick={() => setAttachMenuOpen(false)}
+                          />
+                          <motion.div
+                            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                            transition={{ duration: 0.14 }}
+                            className="absolute left-0 bottom-12 z-30 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl p-1.5 space-y-0.5"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAttachMenuOpen(false);
+                                fileInputRef.current?.click();
+                              }}
+                              className="w-full min-h-[44px] px-3 rounded-xl text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <ImageIcon className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+                              <span>Фотография</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAttachMenuOpen(false);
+                                audioInputRef.current?.click();
+                              }}
+                              className="w-full min-h-[44px] px-3 rounded-xl text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+                              <span>Аудио MP3</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAttachMenuOpen(false);
+                                setVideoRecorderOpen(true);
+                              }}
+                              className="w-full min-h-[44px] px-3 rounded-xl text-left text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <Video className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
+                              <span>Видеосообщение</span>
+                            </button>
+                          </motion.div>
+                        </>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Прямые кнопки фото и MP3 на sm+ */}
+                  <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => fileInputRef.current?.click()}
                     title="Фото"
                     aria-label="Прикрепить изображение"
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    className="hidden sm:flex w-10 h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 items-center justify-center transition-colors cursor-pointer shrink-0"
                   >
-                    <ImageIcon className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                  </motion.button>
+                    <ImageIcon className="w-5 h-5" />
+                  </button>
 
-                  <motion.button
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.9 }}
+                  <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => audioInputRef.current?.click()}
                     title="Аудио MP3"
                     aria-label="Прикрепить MP3"
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    className="hidden sm:flex w-10 h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 items-center justify-center transition-colors cursor-pointer shrink-0"
                   >
-                    <Music className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                  </motion.button>
+                    <Music className="w-5 h-5" />
+                  </button>
 
                   <div className="relative">
-                    <motion.button
-                      whileHover={{ scale: 1.08 }}
-                      whileTap={{ scale: 0.9 }}
+                    <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
+                        setAttachMenuOpen(false);
                         setEmojiPickerOpen(false);
                         setStickerPickerOpen((v) => !v);
                       }}
                       title="Донатные стикеры"
                       aria-label="Выбрать стикер"
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                         stickerPickerOpen
                           ? 'bg-[#FFF2EF] dark:bg-blue-500/20 text-[#FF5238] dark:text-blue-400'
-                          : 'text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
                       }`}
                     >
-                      <Sticker className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                    </motion.button>
+                      <Sticker className="w-5 h-5" />
+                    </button>
 
                     <StickerPickerPopover
                       open={stickerPickerOpen}
@@ -1840,25 +1913,24 @@ export function MessagesPage({
                   </div>
 
                   <div className="relative">
-                    <motion.button
-                      whileHover={{ scale: 1.08 }}
-                      whileTap={{ scale: 0.9 }}
+                    <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
+                        setAttachMenuOpen(false);
                         setStickerPickerOpen(false);
                         setEmojiPickerOpen((v) => !v);
                       }}
                       title="Смайлики"
                       aria-label="Выбрать смайлик"
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                         emojiPickerOpen
                           ? 'bg-[#FFF2EF] dark:bg-blue-500/20 text-[#FF5238] dark:text-blue-400'
-                          : 'text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
                       }`}
                     >
-                      <Smile className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                    </motion.button>
+                      <Smile className="w-5 h-5" />
+                    </button>
 
                     <EmojiPickerPopover
                       open={emojiPickerOpen}
@@ -1882,28 +1954,26 @@ export function MessagesPage({
                     }}
                     placeholder="Сообщение..."
                     maxLength={4000}
-                    className="flex-1 min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-2xl bg-[#F6F6F8] dark:bg-slate-800/90 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
+                    className="flex-1 min-w-0 h-10 sm:h-11 px-3.5 sm:px-4 rounded-2xl bg-[#F7F8FA] dark:bg-slate-800/90 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-slate-200/70 dark:border-slate-700/60 focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
                   />
 
-                  <motion.button
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.9 }}
+                  <button
                     type="button"
                     onClick={() => setVideoRecorderOpen(true)}
                     title="Записать видеосообщение"
                     aria-label="Записать видеосообщение"
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    className="hidden sm:flex w-10 h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 items-center justify-center transition-colors cursor-pointer shrink-0"
                   >
-                    <Video className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                  </motion.button>
+                    <Video className="w-5 h-5" />
+                  </button>
 
                   {text.trim() || imageFile || audioFile ? (
                     <motion.button
-                      whileTap={{ scale: 0.9 }}
+                      whileTap={{ scale: 0.92 }}
                       type="submit"
                       disabled={sending}
                       aria-label="Отправить сообщение"
-                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
                     >
                       {sending ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1913,15 +1983,14 @@ export function MessagesPage({
                     </motion.button>
                   ) : (
                     <motion.button
-                      whileHover={{ scale: 1.08 }}
-                      whileTap={{ scale: 0.9 }}
+                      whileTap={{ scale: 0.92 }}
                       type="button"
                       onClick={() => setIsRecordingVoice(true)}
                       title="Записать голосовое сообщение"
                       aria-label="Записать голосовое сообщение"
-                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] dark:from-blue-600 dark:to-blue-500 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs"
                     >
-                      <Mic className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                      <Mic className="w-[18px] h-[18px]" />
                     </motion.button>
                   )}
                 </div>
@@ -1947,20 +2016,22 @@ export function MessagesPage({
               className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
             />
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[82dvh]"
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[82dvh]"
             >
-              <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0" />
+              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   Новый диалог
                 </h2>
                 <button
                   type="button"
                   onClick={() => setNewChatOpen(false)}
-                  className="w-10 h-10 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                  aria-label="Закрыть"
+                  className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2038,18 +2109,18 @@ export function MessagesPage({
               className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 8 }}
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 p-5 shadow-2xl space-y-4"
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-2xl space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-bold text-[#141416] dark:text-slate-100">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     Удалить сообщение?
                   </h3>
-                  <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400 line-clamp-2">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
                     {getMessagePreviewLabel(messageToDelete)}
                   </p>
                 </div>
@@ -2058,7 +2129,7 @@ export function MessagesPage({
                   disabled={deletingMessage}
                   onClick={() => setMessageToDelete(null)}
                   aria-label="Закрыть"
-                  className="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2082,7 +2153,7 @@ export function MessagesPage({
                   type="button"
                   disabled={deletingMessage}
                   onClick={() => handleDeleteMessage('me')}
-                  className="w-full h-11 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#141416] dark:text-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
                 >
                   Удалить только у меня
                 </button>
@@ -2091,7 +2162,7 @@ export function MessagesPage({
                   type="button"
                   disabled={deletingMessage}
                   onClick={() => setMessageToDelete(null)}
-                  className="w-full h-10 px-4 rounded-xl text-neutral-500 dark:text-slate-400 hover:bg-neutral-50 dark:hover:bg-slate-800/60 text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full h-10 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Отмена
                 </button>

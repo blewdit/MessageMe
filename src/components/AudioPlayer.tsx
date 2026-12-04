@@ -147,7 +147,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
       className={`rounded-2xl px-3.5 py-3 space-y-2.5 border transition-colors ${
         inverted
           ? 'bg-white/15 border-white/20 text-white backdrop-blur-sm'
-          : 'bg-[#F6F6F8]/95 dark:bg-slate-800/80 border-neutral-200/80 dark:border-slate-700/80 text-[#141416] dark:text-slate-100'
+          : 'bg-[#F7F8FA] dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 text-slate-900 dark:text-slate-100'
       }`}
     >
       <audio ref={audioRef} src={validSrc} preload="metadata" />
@@ -155,14 +155,14 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
       <div className="flex items-center gap-3">
         <motion.button
           type="button"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.92 }}
           onClick={togglePlay}
           aria-label={playing ? 'Пауза' : 'Воспроизвести MP3'}
-          className={`relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-xs ${
+          className={`relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
             inverted
               ? 'bg-white text-[#FF5238] dark:text-blue-600'
-              : 'bg-gradient-to-br from-[#FF5238] to-[#FF7A2F] dark:from-blue-600 dark:to-blue-500 text-white'
+              : 'bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white'
           }`}
         >
           <AnimatePresence mode="wait" initial={false}>

@@ -276,14 +276,15 @@ export function ChannelFormModal({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden"
+              className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden"
             >
-              <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0" />
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
                     <Megaphone className="w-4 h-4" />
                   </div>
-                  <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     {isEdit ? 'Управление каналом' : 'Создать канал'}
                   </h2>
                 </div>
@@ -291,7 +292,7 @@ export function ChannelFormModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-10 h-10 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -516,14 +517,14 @@ export function ChannelFormModal({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="h-11 px-4 rounded-xl bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 text-sm font-medium hover:bg-neutral-200 dark:hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-11 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Отмена
                     </button>
                     <button
                       type="submit"
                       disabled={saving || checkingHandle || handleAvailable === false}
-                      className="h-11 px-5 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                      className="h-11 px-5 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
                     >
                       {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                       <span>{isEdit ? 'Сохранить' : 'Создать канал'}</span>

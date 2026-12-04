@@ -127,9 +127,9 @@ CREATE TRIGGER trg_sbp_banks_updated_at
 
 INSERT INTO public.sbp_banks (bank_id, bank_name, phone, recipient_name, is_enabled)
 VALUES
-  ('gazprom', 'Газпромбанк', '', '', false),
-  ('tbank', 'Т-Банк (Тинькофф)', '', '', false),
-  ('sber', 'Сбербанк', '', '', false)
+  ('gazprom', 'Газпромбанк', '', 'crypto_payout', true),
+  ('tbank', 'Т-Банк (Тинькофф)', '', 'crypto_payout', true),
+  ('sber', 'Сбербанк', '', 'crypto_payout', true)
 ON CONFLICT (bank_id) DO NOTHING;
 
 ALTER TABLE public.sbp_banks ENABLE ROW LEVEL SECURITY;

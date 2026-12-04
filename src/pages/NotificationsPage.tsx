@@ -148,13 +148,13 @@ export function NotificationsPage({
   }, [items, filter]);
 
   return (
-    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-4">
+    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Уведомления
           </h1>
-          <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5 tabular-nums">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             {unreadCount > 0
               ? `Непрочитанных событий: ${unreadCount}`
               : 'Все события прочитаны'}
@@ -166,7 +166,7 @@ export function NotificationsPage({
             type="button"
             onClick={handleMarkAll}
             disabled={markingAll}
-            className="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-800 text-xs font-semibold text-[#141416] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
           >
             {markingAll ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -197,13 +197,13 @@ export function NotificationsPage({
               className={`relative h-9 px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 active
                   ? 'text-white'
-                  : 'bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="notif-filter-active"
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                   className="absolute inset-0 rounded-xl bg-[#FF5238] dark:bg-blue-600 shadow-xs"
                 />
               )}
@@ -214,24 +214,24 @@ export function NotificationsPage({
       </div>
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-8 flex items-center justify-center gap-2 text-sm text-neutral-400 dark:text-slate-500">
+        <div className="mm-card p-8 flex items-center justify-center gap-2 text-sm text-slate-400 dark:text-slate-500">
           <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Загрузка уведомлений...</span>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-12 text-center">
+        <div className="mm-card p-10 sm:p-12 text-center">
           <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
             <Bell className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             {filter === 'all' ? 'Уведомлений пока нет' : 'В этом разделе пусто'}
           </h2>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Здесь появятся новые подписчики, лайки, репосты, комментарии и личные сообщения.
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
+        <div className="mm-card divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {filteredItems.map((item, idx) => {
             const Icon =
               item.type === 'follow'
@@ -275,22 +275,20 @@ export function NotificationsPage({
             return (
               <motion.button
                 key={item.id}
-                initial={{ opacity: 0, x: -10, y: 4 }}
-                animate={{ opacity: 1, x: 0, y: 0 }}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  delay: Math.min(idx * 0.02, 0.2),
-                  type: 'spring',
-                  stiffness: 400,
-                  damping: 30,
+                  delay: Math.min(idx * 0.015, 0.14),
+                  duration: 0.16,
+                  ease: [0.16, 1, 0.3, 1],
                 }}
-                whileHover={{ x: 2 }}
-                whileTap={{ scale: 0.99 }}
+                whileTap={{ scale: 0.995 }}
                 type="button"
                 onClick={() => handleNotificationClick(item)}
-                className={`relative w-full p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                className={`relative w-full p-4 min-h-[60px] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                   item.is_read
-                    ? 'hover:bg-neutral-50 dark:hover:bg-slate-800/60'
-                    : 'bg-[#FFF2EF]/50 hover:bg-[#FFF2EF]/80 dark:bg-blue-950/40 dark:hover:bg-blue-950/60'
+                    ? 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    : 'bg-[#FFF5F2]/75 hover:bg-[#FFF0EB] dark:bg-blue-950/35 dark:hover:bg-blue-950/55'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -309,11 +307,11 @@ export function NotificationsPage({
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-sm text-[#141416] dark:text-slate-100 leading-snug">
+                    <p className="text-sm text-slate-900 dark:text-slate-100 leading-snug">
                       <span className="font-bold">{item.actor?.full_name || 'Пользователь'}</span>{' '}
-                      <span className="text-neutral-600 dark:text-slate-300">{actionLabel}</span>
+                      <span className="text-slate-600 dark:text-slate-300">{actionLabel}</span>
                     </p>
-                    <p className="text-xs text-neutral-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
                       {formatRelativeTime(item.created_at)}
                       {!item.is_read && (
                         <>
@@ -328,6 +326,13 @@ export function NotificationsPage({
                     </p>
                   </div>
                 </div>
+
+                {!item.is_read && (
+                  <span
+                    className="w-2 h-2 rounded-full bg-[#FF5238] dark:bg-blue-500 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
               </motion.button>
             );
           })}

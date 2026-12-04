@@ -129,30 +129,32 @@ export function SearchPage({
   const displayedUsers = users.slice(0, 5);
 
   return (
-    <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
+    <div className="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">Поиск</h1>
-        <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Поиск
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Находите людей по имени или @username и ищите публикации по тексту
         </p>
       </div>
 
       {/* Поле поиска */}
-      <div className="relative">
-        <SearchIcon className="w-5 h-5 text-neutral-400 dark:text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
+      <div className="relative mm-card overflow-hidden">
+        <SearchIcon className="w-5 h-5 text-slate-400 dark:text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Имя, @username или ключевое слово в посте..."
-          className="w-full h-12 pl-12 pr-11 rounded-2xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
+          className="w-full h-12 pl-12 pr-11 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label="Очистить поиск"
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -160,22 +162,22 @@ export function SearchPage({
       </div>
 
       {hasQuery && (
-        <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 rounded-xl">
+        <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-2xs">
           {(
             [
-              { id: 'all', label: `Всё (${users.length + posts.length})` },
-              { id: 'users', label: `Люди (${users.length})` },
-              { id: 'posts', label: `Публикации (${posts.length})` },
+              { id: 'all', label: `Всё · ${users.length + posts.length}` },
+              { id: 'users', label: `Люди · ${users.length}` },
+              { id: 'posts', label: `Публикации · ${posts.length}` },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+              className={`h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                 tab === item.id
-                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                  : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
+                  ? 'bg-[#FF5238] dark:bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {item.label}
@@ -185,19 +187,19 @@ export function SearchPage({
       )}
 
       {!hasQuery ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-8 sm:p-10 text-center space-y-2.5">
+        <div className="mm-card p-8 sm:p-10 text-center space-y-2.5">
           <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto">
             <SearchIcon className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             Введите запрос для поиска
           </h2>
-          <p className="text-xs sm:text-sm text-neutral-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
             Укажите имя, @username или слово из публикации. Показывается до 5 наиболее подходящих людей.
           </p>
         </div>
       ) : loading ? (
-        <div className="py-12 flex items-center justify-center gap-2 text-sm text-neutral-500 dark:text-slate-400">
+        <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400">
           <Loader2 className="w-5 h-5 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Ищем...</span>
         </div>
@@ -206,20 +208,25 @@ export function SearchPage({
           {/* Пользователи (максимум 5) */}
           {(tab === 'all' || tab === 'users') && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold text-neutral-600 dark:text-slate-400">
-                Пользователи (показано до 5)
-              </h2>
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-sm font-bold text-slate-600 dark:text-slate-400">
+                  Люди
+                </h2>
+                <span className="text-xs text-slate-400 dark:text-slate-500">
+                  до 5 результатов
+                </span>
+              </div>
 
               {displayedUsers.length === 0 ? (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-6 text-center text-sm text-neutral-500 dark:text-slate-400">
+                <div className="mm-card p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                   Пользователи по вашему запросу не найдены
                 </div>
               ) : (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
+                <div className="mm-card divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
                   {displayedUsers.map((person) => (
                     <div
                       key={person.id}
-                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-neutral-50/70 dark:hover:bg-slate-800/50 transition-colors"
+                      className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors min-h-[60px]"
                     >
                       <button
                         type="button"
@@ -234,18 +241,18 @@ export function SearchPage({
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <p className="text-sm font-bold text-[#141416] dark:text-slate-100 truncate">
+                            <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                               {person.full_name}
                             </p>
                             {person.is_verified && <VerifiedBadge size="xs" />}
                             {person.username && (
-                              <span className="text-xs font-mono text-neutral-400 dark:text-slate-500 truncate">
+                              <span className="text-xs font-mono text-slate-400 dark:text-slate-500 truncate">
                                 @{person.username}
                               </span>
                             )}
                           </div>
                           {person.bio && (
-                            <p className="text-xs text-neutral-500 dark:text-slate-400 truncate mt-0.5">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                               {person.bio}
                             </p>
                           )}
@@ -259,7 +266,7 @@ export function SearchPage({
                             onClick={() => handleChat(person.id)}
                             disabled={busyChatId === person.id}
                             aria-label="Написать сообщение"
-                            className="w-10 h-10 rounded-xl border border-neutral-200 dark:border-slate-700 text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:border-[#FF5238]/40 dark:hover:border-blue-500/40 flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:border-[#FF5238]/40 dark:hover:border-blue-500/40 flex items-center justify-center transition-colors cursor-pointer"
                           >
                             {busyChatId === person.id ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -272,10 +279,10 @@ export function SearchPage({
                             type="button"
                             onClick={() => handleToggleFollow(person)}
                             disabled={busyFollowId === person.id}
-                            className={`h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                               person.is_following
-                                ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                                : 'bg-[#FF5238] text-white hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500'
+                                ? 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                                : 'bg-[#FF5238] text-white hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500'
                             }`}
                           >
                             {person.is_following ? (
@@ -302,10 +309,12 @@ export function SearchPage({
           {/* Публикации */}
           {hasQuery && (tab === 'all' || tab === 'posts') && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold text-neutral-600 dark:text-slate-400">Публикации</h2>
+              <h2 className="text-sm font-bold text-slate-600 dark:text-slate-400 px-1">
+                Публикации
+              </h2>
 
               {posts.length === 0 ? (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-6 text-center text-sm text-neutral-500 dark:text-slate-400">
+                <div className="mm-card p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                   Публикации по вашему запросу не найдены
                 </div>
               ) : (

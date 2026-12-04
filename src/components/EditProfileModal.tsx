@@ -200,18 +200,19 @@ export function EditProfileModal({
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+            <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0" />
+            <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Редактировать профиль
               </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-10 h-10 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -219,7 +220,7 @@ export function EditProfileModal({
 
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto thin-scrollbar">
               {/* Обложка */}
-              <div className="relative h-36 bg-gradient-to-r from-[#FF5238] via-[#FF7A2F] to-[#FF9B54] dark:from-blue-700 dark:via-blue-600 dark:to-indigo-600">
+              <div className="relative h-36 bg-gradient-to-br from-slate-100 via-[#FFF3EF] to-slate-100 dark:from-slate-800 dark:via-slate-800/90 dark:to-slate-900">
                 {safeCover && (
                   <img
                     src={safeCover}
@@ -228,8 +229,8 @@ export function EditProfileModal({
                     className="w-full h-full object-cover"
                   />
                 )}
-                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                  <label className="h-10 px-3.5 rounded-xl bg-black/55 hover:bg-black/75 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <div className="absolute inset-0 bg-slate-950/15 flex items-center justify-center">
+                  <label className="h-10 px-3.5 rounded-xl bg-slate-950/65 hover:bg-slate-950/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-xs">
                     <ImageIcon className="w-4 h-4" />
                     <span>Изменить обложку</span>
                     <input
@@ -249,7 +250,7 @@ export function EditProfileModal({
                     <img
                       src={avatarPreview}
                       alt="Аватар"
-                      className="w-20 h-20 rounded-full object-cover border-4 border-white dark:border-slate-900 shadow-sm"
+                      className="w-20 h-20 rounded-full object-cover ring-4 ring-white dark:ring-slate-900 shadow-sm"
                     />
                   ) : (
                     <Avatar
@@ -257,10 +258,10 @@ export function EditProfileModal({
                       name={fullName}
                       username={username}
                       size="xl"
-                      className="!w-20 !h-20 border-4 border-white dark:border-slate-900 shadow-sm"
+                      className="!w-20 !h-20 ring-4 ring-white dark:ring-slate-900 shadow-sm"
                     />
                   )}
-                  <label className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white flex items-center justify-center border-2 border-white dark:border-slate-900 cursor-pointer shadow-sm">
+                  <label className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white flex items-center justify-center ring-2 ring-white dark:ring-slate-900 cursor-pointer shadow-sm transition-colors">
                     <Camera className="w-4 h-4" />
                     <input
                       type="file"
@@ -279,7 +280,7 @@ export function EditProfileModal({
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Имя и фамилия
                     </label>
                     <input
@@ -287,17 +288,17 @@ export function EditProfileModal({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       maxLength={80}
-                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
+                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Username
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-neutral-400 dark:text-slate-500">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-400 dark:text-slate-500">
                         @
                       </span>
                       <input
@@ -305,12 +306,12 @@ export function EditProfileModal({
                         value={username}
                         onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
                         maxLength={24}
-                        className="w-full h-11 pl-8 pr-10 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
+                        className="w-full h-11 pl-8 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm font-mono text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                         required
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
                         {checkingUsername && (
-                          <Loader2 className="w-4 h-4 animate-spin text-neutral-400" />
+                          <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
                         )}
                         {!checkingUsername && usernameFree === true && !usernameMsg && (
                           <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -331,10 +332,10 @@ export function EditProfileModal({
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300">
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                         Описание профиля
                       </label>
-                      <span className="text-[11px] text-neutral-400 dark:text-slate-500 tabular-nums">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                         {bio.length}/300
                       </span>
                     </div>
@@ -344,7 +345,7 @@ export function EditProfileModal({
                       maxLength={300}
                       rows={3}
                       placeholder="Расскажите о себе..."
-                      className="w-full p-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 resize-none focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
+                      className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500 focus:ring-2 focus:ring-[#FF5238]/15 dark:focus:ring-blue-500/20"
                     />
                   </div>
                 </div>
@@ -354,14 +355,14 @@ export function EditProfileModal({
                     type="button"
                     onClick={onClose}
                     disabled={saving}
-                    className="h-11 px-4 rounded-xl text-sm font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer"
+                    className="h-11 px-4 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   >
                     Отмена
                   </button>
                   <button
                     type="submit"
                     disabled={saving || checkingUsername || usernameFree === false}
-                    className="h-11 px-5 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="h-11 px-5 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60 shadow-xs"
                   >
                     {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                     Сохранить изменения

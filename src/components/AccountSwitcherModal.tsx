@@ -139,19 +139,21 @@ export function AccountSwitcherModal({
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 28, scale: 0.96 }}
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
           >
-            <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="sm:hidden w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5" />
+
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
                   <Users className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                     {isStartupPrompt
                       ? 'На какой аккаунт зайти?'
                       : addingMode === 'none'
@@ -161,7 +163,7 @@ export function AccountSwitcherModal({
                           : 'Создать новый твинк'}
                   </h2>
                   {isStartupPrompt && (
-                    <p className="text-[11px] text-neutral-500 dark:text-slate-400">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Выберите профиль для продолжения работы
                     </p>
                   )}
@@ -172,7 +174,7 @@ export function AccountSwitcherModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 rounded-xl text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -189,13 +191,13 @@ export function AccountSwitcherModal({
                       return (
                         <motion.div
                           key={acc.userId}
-                          initial={{ opacity: 0, y: 8 }}
+                          initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: index * 0.04, duration: 0.18 }}
+                          transition={{ delay: index * 0.03, duration: 0.16 }}
                           className={`flex items-center gap-2 p-2.5 rounded-2xl border transition-colors ${
                             isCurrent
                               ? 'border-[#FF5238]/40 dark:border-blue-500/50 bg-[#FFF2EF]/60 dark:bg-blue-950/45'
-                              : 'border-neutral-200/80 dark:border-slate-800 hover:bg-neutral-50 dark:hover:bg-slate-800/70'
+                              : 'border-slate-200/85 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                           }`}
                         >
                           <button
@@ -211,10 +213,10 @@ export function AccountSwitcherModal({
                               size="md"
                             />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-bold text-[#141416] dark:text-slate-100 truncate">
+                              <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                                 {acc.fullName}
                               </p>
-                              <p className="text-xs text-neutral-500 dark:text-slate-400 truncate">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                                 {acc.username ? `@${acc.username} · ` : ''}
                                 {acc.email}
                               </p>
@@ -238,7 +240,7 @@ export function AccountSwitcherModal({
                               onClick={() => removeAccountFromVault(acc.userId)}
                               aria-label="Убрать аккаунт из списка"
                               title="Забыть аккаунт"
-                              className="w-8 h-8 rounded-xl text-neutral-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center cursor-pointer shrink-0"
+                              className="w-9 h-9 rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center cursor-pointer shrink-0"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -255,7 +257,7 @@ export function AccountSwitcherModal({
                         setErrorText(null);
                         setAddingMode('login');
                       }}
-                      className="h-11 px-3.5 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="h-11 px-3.5 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#D93822] dark:text-blue-400 hover:bg-[#FFE6E0] dark:hover:bg-blue-500/25 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
                       <LogIn className="w-4 h-4" />
                       <span>Добавить твинк</span>
@@ -266,7 +268,7 @@ export function AccountSwitcherModal({
                         setErrorText(null);
                         setAddingMode('register');
                       }}
-                      className="h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
                       <UserPlus className="w-4 h-4" />
                       <span>Создать новый</span>
@@ -280,7 +282,7 @@ export function AccountSwitcherModal({
                         onClose();
                         signOut({ forgetAccount: false });
                       }}
-                      className="w-full h-10 rounded-xl text-xs font-medium text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      className="w-full h-10 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       Выйти на экран выбора входа
                     </button>
@@ -295,7 +297,7 @@ export function AccountSwitcherModal({
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Электронная почта твинка
                     </label>
                     <input
@@ -305,12 +307,12 @@ export function AccountSwitcherModal({
                       placeholder="twink@example.com"
                       autoFocus
                       required
-                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Пароль
                     </label>
                     <input
@@ -319,11 +321,11 @@ export function AccountSwitcherModal({
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Минимум 8 символов"
                       required
-                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                     />
                   </div>
 
-                  <p className="text-[11px] text-neutral-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Текущий аккаунт останется в списке для мгновенного переключения в один клик.
                   </p>
 
@@ -331,14 +333,14 @@ export function AccountSwitcherModal({
                     <button
                       type="button"
                       onClick={() => setAddingMode('none')}
-                      className="h-10 px-4 rounded-xl bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                      className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer transition-colors"
                     >
                       Назад
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] dark:from-blue-600 dark:to-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
                     >
                       {submitting ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

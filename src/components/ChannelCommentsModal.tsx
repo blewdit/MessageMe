@@ -120,15 +120,16 @@ export function ChannelCommentsModal({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[88dvh]"
+              className="relative z-10 w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[88dvh]"
             >
-              <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0" />
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-[#141416] dark:text-slate-100">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                     Обсуждение записи
                   </h3>
                   {channel && (
-                    <p className="text-xs text-neutral-500 dark:text-slate-400 truncate max-w-xs sm:max-w-sm">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs sm:max-w-sm">
                       {channel.title}
                     </p>
                   )}
@@ -137,7 +138,7 @@ export function ChannelCommentsModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть комментарии"
-                  className="w-10 h-10 rounded-xl text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -252,7 +253,7 @@ export function ChannelCommentsModal({
                     type="submit"
                     disabled={sending || !text.trim()}
                     aria-label="Отправить комментарий"
-                    className="h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     {sending ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -262,7 +263,7 @@ export function ChannelCommentsModal({
                   </button>
                 </form>
               ) : (
-                <div className="px-5 py-3.5 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-center gap-2 text-xs text-neutral-500 dark:text-slate-400 bg-neutral-50/70 dark:bg-slate-900/80 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-900/80 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                   <Lock className="w-3.5 h-3.5" />
                   <span>Автор канала отключил комментарии к публикациям</span>
                 </div>

@@ -137,13 +137,14 @@ export function PostComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5"
+      className="mm-card rounded-2xl p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
         <Avatar
           src={profile.avatar_url}
           name={profile.full_name}
           username={profile.username}
+          frame={profile.active_frame}
           size="md"
         />
         <div className="flex-1 min-w-0">
@@ -156,11 +157,11 @@ export function PostComposer({
             maxLength={2000}
             rows={3}
             autoFocus={autoFocus}
-            className="w-full text-[15px] text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 bg-transparent resize-none focus:outline-none leading-relaxed"
+            className="w-full text-[15px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-transparent resize-none focus:outline-none leading-relaxed"
           />
 
           {imagePreview && (
-            <div className="relative mt-2 rounded-xl overflow-hidden border border-neutral-200 dark:border-slate-700 max-h-72 bg-neutral-50 dark:bg-slate-800">
+            <div className="relative mt-2.5 rounded-xl overflow-hidden border border-slate-200/85 dark:border-slate-700 max-h-72 bg-slate-50 dark:bg-slate-800">
               <img
                 src={imagePreview}
                 alt="Предпросмотр вложения"
@@ -170,7 +171,7 @@ export function PostComposer({
                 type="button"
                 onClick={clearImage}
                 aria-label="Убрать изображение"
-                className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/65 hover:bg-black/80 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -178,16 +179,16 @@ export function PostComposer({
           )}
 
           {audioFile && (
-            <div className="mt-2 rounded-xl border border-neutral-200 dark:border-slate-700 bg-[#F6F6F8] dark:bg-slate-800/80 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="mt-2.5 rounded-xl border border-slate-200/85 dark:border-slate-700 bg-[#F7F8FA] dark:bg-slate-800/80 px-3.5 py-2.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-[#FFF2EF] dark:bg-blue-950/80 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
                   <Music className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#141416] dark:text-slate-100 truncate">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                     {audioFile.name}
                   </p>
-                  <p className="text-[11px] text-neutral-400 dark:text-slate-400 tabular-nums">
+                  <p className="text-[11px] text-slate-400 dark:text-slate-400 tabular-nums">
                     {(audioFile.size / (1024 * 1024)).toFixed(2)} МБ · MP3
                   </p>
                 </div>
@@ -196,7 +197,7 @@ export function PostComposer({
                 type="button"
                 onClick={clearAudio}
                 aria-label="Убрать аудиофайл"
-                className="w-7 h-7 rounded-lg text-neutral-400 hover:text-red-500 hover:bg-neutral-200/60 dark:hover:bg-slate-700 flex items-center justify-center cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-200/60 dark:hover:bg-slate-700 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -205,8 +206,8 @@ export function PostComposer({
         </div>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1 sm:gap-2">
+      <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <input
             ref={fileInputRef}
             type="file"
@@ -228,7 +229,7 @@ export function PostComposer({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ImageIcon className="w-4 h-4" />
             <span>Фото</span>
@@ -238,7 +239,7 @@ export function PostComposer({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => audioInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Music className="w-4 h-4" />
             <span>MP3</span>
@@ -250,7 +251,7 @@ export function PostComposer({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setEmojiOpen((v) => !v)}
               aria-label="Добавить смайлик"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-950/60 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Smile className="w-4 h-4" />
             </button>
@@ -265,16 +266,16 @@ export function PostComposer({
             />
           </div>
 
-          <span className="text-xs text-neutral-400 dark:text-slate-500 tabular-nums ml-1">
+          <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums ml-1">
             {content.length}/2000
           </span>
         </div>
 
         <motion.button
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           type="submit"
           disabled={submitting || (!content.trim() && !imageFile && !audioFile)}
-          className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] dark:from-blue-600 dark:to-blue-500 hover:opacity-95 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
         >
           {submitting ? (
             <Loader2 className="w-4 h-4 animate-spin" />

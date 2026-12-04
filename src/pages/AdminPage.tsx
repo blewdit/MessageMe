@@ -90,9 +90,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [sbpBanks, setSbpBanks] = useState<SbpBankConfig[]>([]);
-  const [sbpDrafts, setSbpDrafts] = useState<
-    Record<string, { phone: string; recipient_name: string; is_enabled: boolean }>
-  >({});
+  const [sbpDrafts, setSbpDrafts] = useState<Record<string, boolean>>({});
   const [savingBank, setSavingBank] = useState<string | null>(null);
   const [wallets, setWallets] = useState<CryptoWallet[]>([]);
   const [walletDrafts, setWalletDrafts] = useState<
@@ -158,16 +156,9 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
       setOrders(nextOrders);
 
       setSbpDrafts(() => {
-        const next: Record<
-          string,
-          { phone: string; recipient_name: string; is_enabled: boolean }
-        > = {};
+        const next: Record<string, boolean> = {};
         for (const b of nextBanks) {
-          next[b.bank_id] = {
-            phone: b.phone,
-            recipient_name: b.recipient_name,
-            is_enabled: b.is_enabled,
-          };
+          next[b.bank_id] = b.is_enabled;
         }
         return next;
       });
@@ -423,35 +414,27 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
     }
   };
 
-  const handleSaveSbpBank = async (bank: SbpBankConfig) => {
-    const draft = sbpDrafts[bank.bank_id];
-    if (!draft || savingBank) return;
+  const handleToggleSbpBank = async (bank: SbpBankConfig, nextEnabled: boolean) => {
+    if (savingBank) return;
     setSavingBank(bank.bank_id);
+    setSbpDrafts((prev) => ({ ...prev, [bank.bank_id]: nextEnabled }));
     try {
       const updated = await updateSbpBank({
         bank_id: bank.bank_id,
-        phone: draft.phone,
-        recipient_name: draft.recipient_name,
-        is_enabled: draft.is_enabled,
+        is_enabled: nextEnabled,
       });
       setSbpBanks((prev) =>
         prev.map((b) => (b.bank_id === updated.bank_id ? updated : b))
       );
-      setSbpDrafts((prev) => ({
-        ...prev,
-        [updated.bank_id]: {
-          phone: updated.phone,
-          recipient_name: updated.recipient_name,
-          is_enabled: updated.is_enabled,
-        },
-      }));
+      setSbpDrafts((prev) => ({ ...prev, [updated.bank_id]: updated.is_enabled }));
       showToast(
         updated.is_enabled
-          ? `СБП ${updated.bank_name} сохранён и включён`
-          : `Реквизиты ${updated.bank_name} сохранены`,
+          ? `${updated.bank_name} включён для оплаты → на ваш криптокошелёк`
+          : `${updated.bank_name} скрыт в магазине`,
         'success'
       );
     } catch (err) {
+      setSbpDrafts((prev) => ({ ...prev, [bank.bank_id]: bank.is_enabled }));
       showToast(translateError(err), 'error');
     } finally {
       setSavingBank(null);
@@ -577,7 +560,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
       accent:
         stats.pendingOrders > 0
           ? 'text-amber-500 dark:text-amber-400'
-          : 'text-neutral-400 dark:text-slate-500',
+          : 'text-slate-400 dark:text-slate-500',
     },
   ];
 
@@ -586,20 +569,20 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-[#FF5238] dark:text-blue-400" />
-            <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">
+            <Shield className="w-5 h-5 text-[#FF5238] dark:text-blue-400 shrink-0" />
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
               Панель администратора
             </h1>
           </div>
-          <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
-            Модерация участников, каналов, публикаций и настройка криптокошельков для донатов
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Модерация участников, каналов, публикаций и настройка приёма оплат
           </p>
         </div>
 
         <button
           type="button"
           onClick={loadData}
-          className="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-xs font-semibold text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-2 cursor-pointer"
+          className="h-11 px-4 rounded-xl mm-card text-xs font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Обновить</span>
@@ -613,15 +596,15 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
           return (
             <div
               key={card.label}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4"
+              className="mm-card rounded-2xl p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-neutral-500 dark:text-slate-400 truncate">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
                   {card.label}
                 </span>
                 <Icon className={`w-4 h-4 shrink-0 ${card.accent}`} />
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-[#141416] dark:text-slate-100 tabular-nums">
+              <p className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {card.value}
               </p>
             </div>
@@ -630,15 +613,15 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
       </div>
 
       {/* Переключатель вкладок */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 mm-card rounded-xl overflow-x-auto no-scrollbar max-w-full">
           <button
             type="button"
             onClick={() => setTab('users')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 h-9 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
               tab === 'users'
                 ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Пользователи ({users.length})
@@ -646,10 +629,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
           <button
             type="button"
             onClick={() => setTab('channels')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 h-9 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
               tab === 'channels'
                 ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Каналы ({channels.length})
@@ -657,10 +640,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
           <button
             type="button"
             onClick={() => setTab('posts')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`px-3.5 h-9 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
               tab === 'posts'
                 ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Публикации ({posts.length})
@@ -668,10 +651,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
           <button
             type="button"
             onClick={() => setTab('store')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+            className={`px-3.5 h-9 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               tab === 'store'
                 ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <span>Донаты и кошелёк</span>
@@ -691,7 +674,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
 
         {(tab === 'users' || tab === 'channels') && (
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
@@ -701,7 +684,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   ? 'Поиск канала или @ссылки...'
                   : 'Поиск пользователя...'
               }
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-xs sm:text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+              className="w-full h-11 pl-10 pr-3.5 rounded-xl mm-card text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
             />
           </div>
         )}
@@ -709,14 +692,14 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
 
       {/* Содержимое вкладок */}
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-12 flex items-center justify-center gap-2 text-sm text-neutral-400 dark:text-slate-500">
+        <div className="mm-card rounded-2xl p-12 flex items-center justify-center gap-2 text-sm text-slate-400 dark:text-slate-500">
           <Loader2 className="w-5 h-5 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Загружаем данные...</span>
         </div>
       ) : tab === 'users' ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
+        <div className="mm-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {users.length === 0 ? (
-            <p className="p-8 text-center text-sm text-neutral-500 dark:text-slate-400">
+            <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               Пользователи не найдены
             </p>
           ) : (
@@ -725,7 +708,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
               return (
                 <div
                   key={person.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-neutral-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <button
@@ -747,18 +730,18 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                         <button
                           type="button"
                           onClick={() => onOpenProfile(person.id)}
-                          className="text-sm font-bold text-[#141416] dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 truncate cursor-pointer"
+                          className="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 truncate cursor-pointer"
                         >
                           {person.full_name}
                         </button>
                         {person.is_verified && <VerifiedBadge size="xs" />}
                         {person.supporter_badge && (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-                            Меценат
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                            · Меценат
                           </span>
                         )}
                         {person.username && (
-                          <span className="text-xs font-mono text-neutral-400 dark:text-slate-500 truncate">
+                          <span className="text-xs font-mono text-slate-400 dark:text-slate-500 truncate">
                             @{person.username}
                           </span>
                         )}
@@ -769,14 +752,14 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                           className={`inline-flex items-center gap-1 font-medium ${
                             person.role === 'admin'
                               ? 'text-[#FF5238] dark:text-blue-400'
-                              : 'text-neutral-500 dark:text-slate-400'
+                              : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           <ShieldCheck className="w-3.5 h-3.5" />
                           {person.role === 'admin' ? 'Администратор' : 'Участник'}
                         </span>
 
-                        <span className="text-neutral-300 dark:text-slate-700" aria-hidden="true">
+                        <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                           ·
                         </span>
 
@@ -801,10 +784,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                       type="button"
                       onClick={() => handleToggleUserVerified(person)}
                       disabled={busyId === `verify-${person.id}`}
-                      className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
+                      className={`h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap ${
                         person.is_verified
                           ? 'bg-sky-50 dark:bg-blue-500/15 text-sky-700 dark:text-blue-300 border border-sky-200 dark:border-blue-500/30'
-                          : 'border border-neutral-200 dark:border-slate-700 text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800'
+                          : 'border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       <BadgeCheck className="w-3.5 h-3.5" />
@@ -815,7 +798,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                       type="button"
                       onClick={() => onOpenProfile(person.id)}
                       aria-label="Открыть профиль"
-                      className="h-9 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-medium text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Профиль</span>
@@ -827,7 +810,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                           type="button"
                           onClick={() => setRoleTarget(person)}
                           disabled={busyId === person.id}
-                          className="h-9 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-medium text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         >
                           {person.role === 'admin' ? (
                             <>
@@ -847,7 +830,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                             type="button"
                             onClick={() => handleUnban(person)}
                             disabled={busyId === person.id}
-                            className="h-9 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="h-10 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
                             {busyId === person.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -863,7 +846,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                               setBanTarget(person);
                               setBanReason('');
                             }}
-                            className="h-9 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="h-10 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <Ban className="w-3.5 h-3.5" />
                             <span>Заблокировать</span>
@@ -878,14 +861,14 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
           )}
         </div>
       ) : tab === 'channels' ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
+        <div className="mm-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {channels.length === 0 ? (
             <div className="p-10 text-center space-y-2">
-              <Megaphone className="w-7 h-7 text-neutral-300 dark:text-slate-600 mx-auto" />
-              <p className="text-sm font-semibold text-[#141416] dark:text-slate-200">
+              <Megaphone className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                 Каналы не найдены
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Попробуйте изменить поисковый запрос или создайте первый канал.
               </p>
             </div>
@@ -893,7 +876,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
             channels.map((ch) => (
               <div
                 key={ch.id}
-                className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-neutral-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   <Avatar
@@ -904,7 +887,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-bold text-[#141416] dark:text-slate-100 truncate">
+                      <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                         {ch.title}
                       </span>
                       {ch.is_verified && (
@@ -915,18 +898,18 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                           <BadgeCheck className="w-4 h-4" />
                         </span>
                       )}
-                      <span className="text-xs font-mono text-neutral-400 dark:text-slate-500">
+                      <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
                         @{ch.handle}
                       </span>
                     </div>
 
                     {ch.description && (
-                      <p className="mt-0.5 text-xs text-neutral-600 dark:text-slate-300 line-clamp-1">
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 line-clamp-1">
                         {ch.description}
                       </p>
                     )}
 
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500 dark:text-slate-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                       <span>{formatSubscribersCount(ch.subscribers_count)}</span>
                       <span aria-hidden="true">·</span>
                       <button
@@ -949,7 +932,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                     <button
                       type="button"
                       onClick={() => onOpenChannel(ch.handle)}
-                      className="h-9 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-medium text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Открыть</span>
@@ -960,10 +943,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                     type="button"
                     disabled={busyId === ch.id}
                     onClick={() => handleQuickToggleVerify(ch)}
-                    className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
+                    className={`h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap ${
                       ch.is_verified
                         ? 'bg-sky-50 dark:bg-blue-500/15 text-sky-700 dark:text-blue-300 border border-sky-200 dark:border-blue-500/30'
-                        : 'border border-neutral-200 dark:border-slate-700 text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800'
+                        : 'border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <BadgeCheck className="w-3.5 h-3.5" />
@@ -974,7 +957,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                     type="button"
                     disabled={busyId === ch.id}
                     onClick={() => handleQuickToggleComments(ch)}
-                    className="h-9 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-medium text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>{ch.allow_comments ? 'Выкл. комм.' : 'Вкл. комм.'}</span>
@@ -983,7 +966,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   <button
                     type="button"
                     onClick={() => openEditChannel(ch)}
-                    className="h-9 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-medium text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     <span>Изменить</span>
@@ -992,7 +975,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   <button
                     type="button"
                     onClick={() => setChannelToDelete(ch)}
-                    className="h-9 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-10 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Удалить</span>
@@ -1004,140 +987,18 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         </div>
       ) : tab === 'store' ? (
         <div className="space-y-6">
-          {/* Блок 1: Настройка СБП (Газпромбанк, Т-Банк, Сбербанк) */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <Landmark className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100">
-                  Оплата по СБП (Газпромбанк, Т-Банк, Сбербанк)
-                </h2>
-                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  Укажите номер телефона и имя получателя для каждого банка. Переводы пользователей по СБП будут поступать напрямую вам в рублях.
-                </p>
-              </div>
-            </div>
-
-            {sbpBanks.length === 0 ? (
-              <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
-                Таблица СБП ещё не инициализирована. Выполните SQL-миграцию{' '}
-                <span className="font-mono font-semibold">
-                  supabase/migration_v7_reels_voice_sbp_themes.sql
-                </span>{' '}
-                в Supabase SQL Editor и обновите страницу.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {sbpBanks.map((bank) => {
-                  const draft = sbpDrafts[bank.bank_id] || {
-                    phone: bank.phone,
-                    recipient_name: bank.recipient_name,
-                    is_enabled: bank.is_enabled,
-                  };
-                  const dirty =
-                    draft.phone !== bank.phone ||
-                    draft.recipient_name !== bank.recipient_name ||
-                    draft.is_enabled !== bank.is_enabled;
-                  const saving = savingBank === bank.bank_id;
-
-                  return (
-                    <div
-                      key={bank.bank_id}
-                      className="p-3.5 rounded-xl border border-neutral-200/80 dark:border-slate-800 bg-[#F9F9FB] dark:bg-slate-800/40 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-extrabold text-[#141416] dark:text-slate-100">
-                          {bank.bank_name}
-                        </p>
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-slate-300 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={draft.is_enabled}
-                            onChange={(e) =>
-                              setSbpDrafts((prev) => ({
-                                ...prev,
-                                [bank.bank_id]: {
-                                  ...draft,
-                                  is_enabled: e.target.checked,
-                                },
-                              }))
-                            }
-                            className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
-                          />
-                          <span>Вкл.</span>
-                        </label>
-                      </div>
-
-                      <input
-                        type="text"
-                        value={draft.phone}
-                        onChange={(e) =>
-                          setSbpDrafts((prev) => ({
-                            ...prev,
-                            [bank.bank_id]: {
-                              ...draft,
-                              phone: e.target.value,
-                              is_enabled:
-                                e.target.value.trim().length > 0
-                                  ? draft.is_enabled || !bank.phone
-                                  : false,
-                            },
-                          }))
-                        }
-                        placeholder="Телефон СБП (+7 999 ...)"
-                        className="w-full h-9 px-3 rounded-lg bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 text-xs font-mono text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-emerald-500"
-                      />
-
-                      <input
-                        type="text"
-                        value={draft.recipient_name}
-                        onChange={(e) =>
-                          setSbpDrafts((prev) => ({
-                            ...prev,
-                            [bank.bank_id]: {
-                              ...draft,
-                              recipient_name: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="Имя получателя (напр. Иван И.)"
-                        className="w-full h-9 px-3 rounded-lg bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 text-xs text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-emerald-500"
-                      />
-
-                      <button
-                        type="button"
-                        disabled={saving || !dirty}
-                        onClick={() => handleSaveSbpBank(bank)}
-                        className="w-full h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
-                      >
-                        {saving ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Save className="w-3.5 h-3.5" />
-                        )}
-                        <span>Сохранить {bank.bank_name}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Блок 2: Настройка своих криптокошельков */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          {/* Блок 1: Ваши криптокошельки (сюда поступают все средства) */}
+          <div className="mm-card rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100">
-                  Криптокошельки (альтернативный способ оплаты)
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  Ваши криптокошельки для получения средств
                 </h2>
-                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  При желании включите криптовалютные сети в дополнение к СБП.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                  Укажите адреса ваших криптокошельков (достаточно хотя бы одного, например USDT TRC-20 или TON). Все оплаты и донаты — как напрямую, так и при оплате пользователями через российские банки — зачисляются на эти адреса.
                 </p>
               </div>
             </div>
@@ -1165,19 +1026,19 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   return (
                     <div
                       key={wallet.network}
-                      className="p-3.5 rounded-xl border border-neutral-200/80 dark:border-slate-800 bg-[#F9F9FB] dark:bg-slate-800/40 space-y-2.5"
+                      className="p-3.5 rounded-xl mm-subsurface space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <p className="text-xs font-bold text-[#141416] dark:text-slate-100">
+                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                             {wallet.label}
                           </p>
-                          <p className="text-[11px] font-mono text-neutral-400 dark:text-slate-500">
+                          <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
                             {wallet.network} · {wallet.symbol}
                           </p>
                         </div>
 
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-slate-300 cursor-pointer">
+                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={draft.is_enabled}
@@ -1214,13 +1075,13 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                             }))
                           }
                           placeholder={`Введите адрес ${wallet.symbol}...`}
-                          className="flex-1 min-w-0 h-9 px-3 rounded-lg bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 text-xs font-mono text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                          className="flex-1 min-w-0 h-10 px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                         />
                         <button
                           type="button"
                           disabled={saving || (!dirty && draft.address === wallet.address)}
                           onClick={() => handleSaveWallet(wallet)}
-                          className="h-9 px-3 rounded-lg bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
+                          className="h-10 px-3 rounded-lg bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0 whitespace-nowrap transition-colors"
                         >
                           {saving ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1237,28 +1098,82 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
             )}
           </div>
 
-          {/* Блок 3: Проверка платежей (СБП и Крипто) */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 overflow-hidden">
-            <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          {/* Блок 2: Банки РФ для оплаты покупателями → зачисление на ваш криптокошелёк */}
+          <div className="mm-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <Landmark className="w-5 h-5" />
+              </div>
               <div>
-                <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100">
-                  Заявки на подтверждение оплаты
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  Оплата с банков РФ (Газпромбанк, Т-Банк, Сбербанк) → Криптокошелёк
                 </h2>
-                <p className="text-xs text-neutral-500 dark:text-slate-400">
-                  Проверьте поступление средств по СБП или TX Hash и подтвердите — оформление, стикеры или верификация выдадутся автоматически
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                  Личные карты или номера телефонов добавлять не нужно. Покупатель выбирает свой банк, оплачивает эквивалент в рублях через обменник/P2P прямо на ваш криптокошелёк и отправляет TX Hash на проверку.
                 </p>
               </div>
-              <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 tabular-nums">
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {sbpBanks.map((bank) => {
+                const enabled = sbpDrafts[bank.bank_id] ?? bank.is_enabled;
+                const saving = savingBank === bank.bank_id;
+
+                return (
+                  <div
+                    key={bank.bank_id}
+                    className="p-3.5 rounded-xl mm-subsurface flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                        {bank.bank_name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {enabled ? 'Доступен в магазине' : 'Скрыт'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleToggleSbpBank(bank, !enabled)}
+                      className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 disabled:opacity-50 ${
+                        enabled
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>{enabled ? 'Включён' : 'Включить'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Блок 3: Проверка платежей */}
+          <div className="mm-card rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  Заявки на подтверждение оплаты
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Проверьте поступление средств на ваш криптокошелёк по TX Hash и подтвердите — оформление, стикеры или верификация выдадутся автоматически
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                 Всего: {orders.length}
               </span>
             </div>
 
             {orders.length === 0 ? (
-              <p className="p-8 text-center text-sm text-neutral-500 dark:text-slate-400">
+              <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 Покупок и донатов пока нет
               </p>
             ) : (
-              <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {orders.map((order) => {
                   const isPending =
                     order.status === 'pending_review' ||
@@ -1280,37 +1195,41 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                               <button
                                 type="button"
                                 onClick={() => onOpenProfile(order.user_id)}
-                                className="text-sm font-bold text-[#141416] dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 cursor-pointer"
+                                className="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 cursor-pointer"
                               >
                                 {order.buyer?.full_name || 'Пользователь'}
                               </button>
-                              <span className="text-xs font-mono text-neutral-400">
+                              <span className="text-xs font-mono text-slate-400">
                                 {order.order_code}
                               </span>
-                              <span className="text-xs text-neutral-400">
+                              <span className="text-xs text-slate-400">
                                 · {formatRelativeTime(order.created_at)}
                               </span>
                             </div>
-                            <p className="text-xs text-neutral-600 dark:text-slate-300 mt-0.5">
+                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
                               <strong>{order.item_title}</strong> —{' '}
-                              <span className="font-mono font-semibold text-[#141416] dark:text-white">
+                              <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                                {order.crypto_amount}{' '}
+                                {order.network ? `(${order.network})` : ''}
                                 {order.amount_rub
-                                  ? `${Math.round(order.amount_rub)} ₽ (${order.network})`
-                                  : `$${order.amount_usd.toFixed(2)} (${order.crypto_amount} ${order.network})`}
+                                  ? ` · ≈ ${Math.round(order.amount_rub)} ₽${
+                                      order.bank_name ? ` через ${order.bank_name}` : ''
+                                    }`
+                                  : ` ($${order.amount_usd.toFixed(2)})`}
                               </span>
                             </p>
                           </div>
                         </div>
 
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                          className={`inline-flex items-center gap-1.5 text-xs font-bold shrink-0 whitespace-nowrap ${
                             order.status === 'approved'
-                              ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : order.status === 'rejected'
-                                ? 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300'
+                                ? 'text-red-600 dark:text-red-400'
                                 : order.status === 'pending_review'
-                                  ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                  : 'bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-slate-400'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {order.status === 'approved' && (
@@ -1337,20 +1256,20 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                       </div>
 
                       {order.note && (
-                        <p className="text-xs text-neutral-600 dark:text-slate-300 bg-neutral-50 dark:bg-slate-800/50 rounded-xl px-3 py-2">
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mm-subsurface rounded-xl px-3 py-2">
                           Сообщение: «{order.note}»
                         </p>
                       )}
 
                       {order.tx_hash && (
-                        <div className="flex items-center justify-between gap-2 bg-[#F6F6F8] dark:bg-slate-800/80 rounded-xl px-3 py-2">
-                          <span className="text-xs font-mono text-neutral-700 dark:text-slate-200 truncate">
+                        <div className="flex items-center justify-between gap-2 mm-subsurface rounded-xl px-3 py-2">
+                          <span className="text-xs font-mono text-slate-700 dark:text-slate-200 truncate">
                             TX: {order.tx_hash}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleCopyTx(order.id, order.tx_hash!)}
-                            className="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             {copiedTxId === order.id ? (
                               <Check className="w-3 h-3 text-emerald-500" />
@@ -1374,14 +1293,14 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                               }))
                             }
                             placeholder="Комментарий покупателю (необязательно)..."
-                            className="flex-1 h-9 px-3 rounded-xl bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                            className="flex-1 h-10 px-3 rounded-xl bg-slate-50/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                           />
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               disabled={reviewing}
                               onClick={() => handleReviewOrder(order, true)}
-                              className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors"
                             >
                               {reviewing ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1394,7 +1313,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                               type="button"
                               disabled={reviewing}
                               onClick={() => handleReviewOrder(order, false)}
-                              className="h-9 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              className="h-10 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Отклонить</span>
@@ -1410,40 +1329,40 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
           </div>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 divide-y divide-neutral-100 dark:divide-slate-800 overflow-hidden">
+        <div className="mm-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {posts.length === 0 ? (
-            <p className="p-8 text-center text-sm text-neutral-500 dark:text-slate-400">
+            <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               Публикаций пока нет
             </p>
           ) : (
             posts.map((post) => (
               <div
                 key={post.id}
-                className="p-4 flex items-start justify-between gap-4 hover:bg-neutral-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                className="p-4 flex items-start justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => onOpenProfile(post.author.id)}
-                      className="font-bold text-[#141416] dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 cursor-pointer"
+                      className="font-bold text-slate-900 dark:text-slate-100 hover:text-[#FF5238] dark:hover:text-blue-400 cursor-pointer"
                     >
                       {post.author.full_name}
                     </button>
                     {post.author.username && (
-                      <span className="font-mono text-neutral-400 dark:text-slate-500">
+                      <span className="font-mono text-slate-400 dark:text-slate-500">
                         @{post.author.username}
                       </span>
                     )}
-                    <span className="text-neutral-300 dark:text-slate-700" aria-hidden="true">
+                    <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                       ·
                     </span>
-                    <span className="text-neutral-400 dark:text-slate-500">
+                    <span className="text-slate-400 dark:text-slate-500">
                       {formatRelativeTime(post.created_at)}
                     </span>
                   </div>
 
-                  <p className="text-sm text-neutral-700 dark:text-slate-300 line-clamp-2 break-words">
+                  <p className="text-sm text-slate-700 dark:text-slate-300 line-clamp-2 break-words">
                     {post.content ||
                       (post.repost_of_id
                         ? 'Репост публикации'
@@ -1457,7 +1376,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   type="button"
                   onClick={() => setPostToDelete(post)}
                   aria-label="Удалить публикацию"
-                  className="h-9 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="h-10 px-3 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Удалить</span>
@@ -1477,17 +1396,18 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         >
           <div
             onClick={() => setChannelToEdit(null)}
-            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
           />
-          <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+          <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4">
+            <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1" />
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 Редактирование канала @{channelToEdit.handle}
               </h2>
               <button
                 type="button"
                 onClick={() => setChannelToEdit(null)}
-                className="w-9 h-9 rounded-xl text-neutral-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1495,7 +1415,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Название канала
                 </label>
                 <input
@@ -1503,12 +1423,12 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   value={editChannelTitle}
                   onChange={(e) => setEditChannelTitle(e.target.value)}
                   maxLength={80}
-                  className="w-full h-10 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Описание
                 </label>
                 <textarea
@@ -1516,12 +1436,12 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   onChange={(e) => setEditChannelDesc(e.target.value)}
                   rows={3}
                   maxLength={400}
-                  className="w-full p-3 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 resize-none focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-slate-100 resize-none focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                 />
               </div>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#F6F6F8] dark:bg-slate-800/70 cursor-pointer">
-                <span className="text-xs font-semibold text-[#141416] dark:text-slate-200">
+              <label className="flex items-center justify-between p-3 rounded-xl mm-subsurface cursor-pointer">
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-200">
                   Разрешить комментарии в канале
                 </span>
                 <input
@@ -1551,7 +1471,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                 type="button"
                 onClick={() => setChannelToEdit(null)}
                 disabled={savingChannel}
-                className="h-10 px-4 rounded-xl text-xs font-medium text-neutral-700 dark:text-slate-200 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 cursor-pointer"
+                className="h-11 px-4 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               >
                 Отмена
               </button>
@@ -1559,7 +1479,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                 type="button"
                 onClick={handleSaveChannelEdit}
                 disabled={savingChannel}
-                className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
               >
                 {savingChannel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Сохранить
@@ -1578,28 +1498,29 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         >
           <div
             onClick={() => setBanTarget(null)}
-            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
           />
-          <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+          <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4">
+            <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto -mt-1" />
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Заблокировать пользователя
               </h2>
               <button
                 type="button"
                 onClick={() => setBanTarget(null)}
-                className="w-9 h-9 rounded-xl text-neutral-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-neutral-600 dark:text-slate-400">
-              Участник <strong className="text-[#141416] dark:text-slate-100">{banTarget.full_name}</strong> не сможет создавать посты, комментарии и отправлять сообщения.
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Участник <strong className="text-slate-900 dark:text-slate-100">{banTarget.full_name}</strong> не сможет создавать посты, комментарии и отправлять сообщения.
             </p>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Причина блокировки (видна пользователю)
               </label>
               <textarea
@@ -1608,7 +1529,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                 rows={3}
                 maxLength={250}
                 placeholder="Например: нарушение правил сообщества или спам..."
-                className="w-full p-3 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 resize-none focus:outline-none focus:border-red-500"
+                className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none focus:outline-none focus:border-red-500"
               />
             </div>
 
@@ -1617,7 +1538,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                 type="button"
                 onClick={() => setBanTarget(null)}
                 disabled={banning}
-                className="h-10 px-4 rounded-xl text-xs font-medium text-neutral-700 dark:text-slate-200 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 cursor-pointer"
+                className="h-11 px-4 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               >
                 Отмена
               </button>
@@ -1625,7 +1546,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                 type="button"
                 onClick={handleConfirmBan}
                 disabled={banning}
-                className="h-10 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="h-11 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
               >
                 {banning && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Заблокировать

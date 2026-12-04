@@ -178,69 +178,79 @@ export function FeedPage({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] gap-7 items-start">
+    <div className="max-w-[1040px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
       {/* Центральная лента */}
       <div className="space-y-4 min-w-0">
         {/* Заголовок и фильтры */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setScope('all')}
-              className={`relative px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                scope === 'all'
-                  ? 'text-white'
-                  : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
-              }`}
-            >
-              {scope === 'all' && (
-                <motion.span
-                  layoutId="feed-scope-pill"
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute inset-0 rounded-lg bg-[#FF5238] dark:bg-blue-600"
-                />
-              )}
-              <span className="relative z-10">Все публикации</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setScope('following')}
-              className={`relative px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                scope === 'following'
-                  ? 'text-white'
-                  : 'text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
-              }`}
-            >
-              {scope === 'following' && (
-                <motion.span
-                  layoutId="feed-scope-pill"
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute inset-0 rounded-lg bg-[#FF5238] dark:bg-blue-600"
-                />
-              )}
-              <span className="relative z-10">Подписки</span>
-            </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+              Лента
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2">
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              type="button"
-              onClick={() => setSort((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-xs font-medium text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
-            >
-              <ArrowDownUp className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
-              <span>{sort === 'newest' ? 'Сначала новые' : 'Сначала старые'}</span>
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.9, rotate: 90 }}
-              type="button"
-              onClick={loadInitial}
-              aria-label="Обновить ленту"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-white flex items-center justify-center cursor-pointer shadow-2xs"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </motion.button>
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+              <button
+                type="button"
+                onClick={() => setScope('all')}
+                className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  scope === 'all'
+                    ? 'text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {scope === 'all' && (
+                  <motion.span
+                    layoutId="feed-scope-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    className="absolute inset-0 rounded-lg bg-[#FF5238] dark:bg-blue-600"
+                  />
+                )}
+                <span className="relative z-10">Все публикации</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setScope('following')}
+                className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  scope === 'following'
+                    ? 'text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {scope === 'following' && (
+                  <motion.span
+                    layoutId="feed-scope-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    className="absolute inset-0 rounded-lg bg-[#FF5238] dark:bg-blue-600"
+                  />
+                )}
+                <span className="relative z-10">Подписки</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                type="button"
+                onClick={() => setSort((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
+                className="h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+              >
+                <ArrowDownUp className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
+                <span className="hidden min-[400px]:inline">
+                  {sort === 'newest' ? 'Новые' : 'Старые'}
+                </span>
+              </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.92 }}
+                type="button"
+                onClick={loadInitial}
+                aria-label="Обновить ленту"
+                className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </motion.button>
+            </div>
           </div>
         </div>
 
@@ -261,18 +271,18 @@ export function FeedPage({
             <PostSkeleton />
           </div>
         ) : errorText ? (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-500/30 p-6 text-center">
+          <div className="mm-card rounded-2xl border-red-200 dark:border-red-500/30 p-6 text-center">
             <p className="text-sm font-semibold text-red-700 dark:text-red-300">{errorText}</p>
             <button
               type="button"
               onClick={loadInitial}
-              className="mt-3 px-4 py-2 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer"
+              className="mt-3 px-4 py-2 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               Повторить попытку
             </button>
           </div>
         ) : posts.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-10 text-center">
+          <div className="mm-card rounded-2xl p-10 text-center">
             <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
               {scope === 'following' ? (
                 <Users className="w-6 h-6" />
@@ -280,12 +290,12 @@ export function FeedPage({
                 <Sparkles className="w-6 h-6" />
               )}
             </div>
-            <h2 className="text-base font-bold text-[#141416] dark:text-slate-100">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
               {scope === 'following'
                 ? 'В ленте подписок пока пусто'
                 : 'Публикаций пока нет'}
             </h2>
-            <p className="mt-1.5 text-sm text-neutral-500 dark:text-slate-400 max-w-sm mx-auto">
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
               {scope === 'following'
                 ? 'Подпишитесь на интересных авторов, чтобы видеть их записи здесь, или переключитесь на все публикации.'
                 : 'Станьте первым, кто поделится записью в MessageMe!'}
@@ -294,7 +304,7 @@ export function FeedPage({
               <button
                 type="button"
                 onClick={() => setScope('all')}
-                className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer"
+                className="mt-4 px-4 py-2 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 Смотреть все публикации
               </button>
@@ -326,7 +336,7 @@ export function FeedPage({
 
             <div ref={loadMoreRef} className="py-3 flex justify-center">
               {loadingMore ? (
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-slate-400">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                   <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
                   <span>Загружаем ещё публикации...</span>
                 </div>
@@ -334,12 +344,12 @@ export function FeedPage({
                 <button
                   type="button"
                   onClick={handleLoadMore}
-                  className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-xs font-semibold text-neutral-700 dark:text-slate-200 hover:border-neutral-300 dark:hover:border-slate-700 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer"
                 >
                   Загрузить ещё
                 </button>
               ) : (
-                <p className="text-xs text-neutral-400 dark:text-slate-500">
+                <p className="text-xs text-slate-400 dark:text-slate-500">
                   Вы просмотрели все публикации
                 </p>
               )}
@@ -350,17 +360,12 @@ export function FeedPage({
 
       {/* Правая панель рекомендаций (на десктопе) */}
       <aside className="hidden lg:block sticky top-6 space-y-4">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 shadow-2xs"
-        >
-          <h2 className="text-sm font-bold text-[#141416] dark:text-slate-100">
+        <div className="mm-card rounded-2xl p-5">
+          <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
             Люди в MessageMe
           </h2>
-          <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
-            Новые авторы сообщества
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Рекомендованные авторы
           </p>
 
           <div className="mt-4 space-y-3.5">
@@ -368,25 +373,22 @@ export function FeedPage({
               <div className="space-y-3 animate-pulse">
                 {[1, 2, 3].map((n) => (
                   <div key={n} className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-neutral-200 dark:bg-slate-800" />
+                    <div className="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-800" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="h-3 w-24 bg-neutral-200 dark:bg-slate-800 rounded" />
-                      <div className="h-2.5 w-16 bg-neutral-100 dark:bg-slate-800/60 rounded" />
+                      <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
+                      <div className="h-2.5 w-16 bg-slate-100 dark:bg-slate-800/60 rounded" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : suggestions.length === 0 ? (
-              <p className="text-xs text-neutral-400 dark:text-slate-500">
+              <p className="text-xs text-slate-400 dark:text-slate-500">
                 Пока здесь только вы — пригласите друзей присоединиться!
               </p>
             ) : (
-              suggestions.map((person, idx) => (
-                <motion.div
+              suggestions.map((person) => (
+                <div
                   key={person.id}
-                  initial={{ opacity: 0, x: 8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.04, duration: 0.2 }}
                   className="flex items-center justify-between gap-2.5"
                 >
                   <button
@@ -401,29 +403,29 @@ export function FeedPage({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
+                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
                         {person.full_name}
                       </p>
-                      <p className="text-[11px] font-mono text-neutral-400 dark:text-slate-500 truncate">
+                      <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate">
                         @{person.username}
                       </p>
                     </div>
                   </button>
                   <motion.button
-                    whileTap={{ scale: 0.92 }}
+                    whileTap={{ scale: 0.94 }}
                     type="button"
                     onClick={() => handleFollowSuggestion(person)}
                     disabled={followBusyId === person.id}
                     className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
                       person.is_following
-                        ? 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                        : 'bg-[#FFF2EF] text-[#FF5238] hover:bg-[#FF5238] hover:text-white dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white'
+                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                        : 'bg-[#FFF2EF] text-[#D93822] hover:bg-[#FF5238] hover:text-white dark:bg-blue-500/15 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white'
                     }`}
                   >
                     {person.is_following ? (
                       <>
                         <UserCheck className="w-3.5 h-3.5" />
-                        <span>Вы подписаны</span>
+                        <span>Читаете</span>
                       </>
                     ) : (
                       <>
@@ -432,11 +434,11 @@ export function FeedPage({
                       </>
                     )}
                   </motion.button>
-                </motion.div>
+                </div>
               ))
             )}
           </div>
-        </motion.div>
+        </div>
       </aside>
     </div>
   );

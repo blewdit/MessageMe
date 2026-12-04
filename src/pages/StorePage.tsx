@@ -231,11 +231,22 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
 
   const handleCreateOrder = async () => {
     if (!userId || !checkoutItem || creatingOrder) return;
+    if (!selectedWallet) {
+      showToast('Криптокошелёк получателя ещё не настроен администратором', 'error');
+      return;
+    }
+
     setCreatingOrder(true);
     try {
+      const cryptoAmt = formatCryptoAmount(
+        checkoutItem.priceUsd,
+        selectedWallet.symbol,
+        rates
+      );
+
       if (payMethod === 'sbp') {
         if (!selectedBank) {
-          showToast('Реквизиты СБП ещё не настроены администратором', 'error');
+          showToast('Выберите банк для оплаты', 'error');
           return;
         }
         const created = await createSbpStoreOrder({
@@ -243,22 +254,19 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
           itemId: checkoutItem.itemId,
           itemTitle: checkoutItem.title,
           bank: selectedBank,
+          wallet: selectedWallet,
           amountRub: checkoutItem.priceRub,
+          amountUsd: checkoutItem.priceUsd,
+          cryptoAmount: cryptoAmt,
           note: checkoutItem.note,
         });
         setActiveOrder(created);
         setOrders((prev) => [created, ...prev]);
-        showToast('Заявка СБП создана! Переведите сумму и подтвердите отправку.', 'success');
-      } else {
-        if (!selectedWallet) {
-          showToast('Криптокошельки пока не настроены администратором', 'error');
-          return;
-        }
-        const cryptoAmt = formatCryptoAmount(
-          checkoutItem.priceUsd,
-          selectedWallet.symbol,
-          rates
+        showToast(
+          'Заявка создана! Оплатите эквивалент на наш криптокошелёк и укажите TX Hash.',
+          'success'
         );
+      } else {
         const created = await createStoreOrder({
           userId,
           itemId: checkoutItem.itemId,
@@ -288,7 +296,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
         orderId: activeOrder.id,
         userId,
         txHash: receiptInput,
-        minLength: activeOrder.payment_method === 'sbp' ? 4 : 6,
+        minLength: 6,
       });
       setActiveOrder(updated);
       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
@@ -339,35 +347,34 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
     return false;
   };
 
-  const noPaymentMethods = sbpBanks.length === 0 && wallets.length === 0;
+  const noPaymentMethods = wallets.length === 0;
 
   return (
     <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-6">
-      {/* Баннер магазина с СБП */}
+      {/* Баннер магазина */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141416] via-[#1E2436] to-[#0F172A] dark:from-[#0B152B] dark:via-[#111E3B] dark:to-[#070B14] text-white p-6 sm:p-8 border border-white/10 shadow-xl"
+        className="relative overflow-hidden rounded-3xl bg-slate-900 dark:bg-[#0B152B] text-white p-6 sm:p-8 border border-slate-800 shadow-sm"
       >
-        <div className="absolute -right-14 -top-14 w-64 h-64 rounded-full bg-[#FF5238]/20 dark:bg-blue-500/20 blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300">
-              <Landmark className="w-3.5 h-3.5" />
-              <span>Быстрая оплата по СБП · Газпромбанк · Т-Банк · Сбербанк</span>
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
+              <Landmark className="w-3.5 h-3.5 shrink-0" />
+              <span>Оплата с Газпромбанк · Т-Банк · Сбербанк → на криптокошелёк</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-balance">
               Магазин оформления, стикеров и верификации
             </h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Оформляйте уникальные фоны чатов, градиентный интерфейс, авторские стикерпаки,
-              рамки аватара и официальную синюю галочку. Оплата напрямую через СБП без комиссий.
+              Оформляйте уникальные фоны чатов, оттенки интерфейса, авторские стикерпаки,
+              рамки аватара и официальную синюю галочку. Платите с российского банка или напрямую в криптовалюте — зачисление сразу на наш криптокошелёк.
             </p>
           </div>
 
           {/* Предпросмотр текущего профиля */}
           {profile && (
-            <div className="shrink-0 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="shrink-0 bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-3.5">
               <Avatar
                 src={profile.avatar_url}
                 name={profile.full_name}
@@ -382,14 +389,14 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                   </span>
                   {profile.is_verified && <VerifiedBadge size="sm" />}
                 </div>
-                <p className="text-xs font-mono text-slate-300 truncate">@{profile.username}</p>
+                <p className="text-xs font-mono text-slate-400 truncate">@{profile.username}</p>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                   {profile.is_verified ? (
-                    <span className="text-[11px] font-semibold text-sky-300">
+                    <span className="text-xs font-semibold text-sky-300">
                       Профиль верифицирован
                     </span>
                   ) : (
-                    <span className="text-[11px] text-slate-300">Базовый профиль</span>
+                    <span className="text-xs text-slate-400">Базовый профиль</span>
                   )}
                 </div>
               </div>
@@ -397,23 +404,34 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
           )}
         </div>
 
-        {/* Подключённые банки СБП */}
+        {/* Подключённые банки и криптокошельки */}
         <div className="relative z-10 mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-400">Доступные банки СБП:</span>
-            {sbpBanks.length > 0 ? (
-              sbpBanks.map((bank) => (
-                <span
-                  key={bank.bank_id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-semibold text-white"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-emerald-400" />
-                  {bank.bank_name}
-                </span>
-              ))
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-xs text-slate-400">Способы оплаты:</span>
+            {wallets.length > 0 ? (
+              <>
+                {sbpBanks.map((bank) => (
+                  <span
+                    key={bank.bank_id}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-100 whitespace-nowrap"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                    {bank.bank_name}
+                  </span>
+                ))}
+                {wallets.map((w) => (
+                  <span
+                    key={w.network}
+                    className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-sky-300 whitespace-nowrap"
+                  >
+                    <Wallet className="w-3 h-3" />
+                    {w.symbol} ({w.network})
+                  </span>
+                ))}
+              </>
             ) : (
               <span className="text-xs text-amber-300">
-                Реквизиты СБП ещё настраиваются администратором
+                Криптокошелёк для получения оплат ещё настраивается администратором
               </span>
             )}
           </div>
@@ -422,10 +440,10 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="h-8 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <Shield className="w-3.5 h-3.5" />
-              <span>Настроить СБП в Админке</span>
+              <span>Настроить кошелёк в Админке</span>
             </button>
           )}
         </div>
@@ -440,10 +458,10 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
               key={t.id}
               type="button"
               onClick={() => setCategory(t.id)}
-              className={`relative px-3.5 h-10 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+              className={`relative px-4 h-11 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                 active
                   ? 'text-white'
-                  : 'bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-neutral-600 dark:text-slate-300 hover:text-[#141416] dark:hover:text-white'
+                  : 'mm-card text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {active && (
@@ -461,7 +479,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
 
       {/* Сетка товаров */}
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-12 flex items-center justify-center gap-2 text-sm text-neutral-400">
+        <div className="mm-card rounded-2xl p-12 flex items-center justify-center gap-2 text-sm text-slate-400">
           <Loader2 className="w-5 h-5 animate-spin text-[#FF5238] dark:text-blue-400" />
           <span>Загружаем каталог...</span>
         </div>
@@ -477,11 +495,11 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                 layout
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="relative bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow"
+                className="relative mm-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow"
               >
                 <div>
                   {item.badgeText && (
-                    <span className="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-300">
+                    <span className="absolute top-4 right-4 text-[11px] font-bold text-[#FF5238] dark:text-blue-400">
                       {item.badgeText}
                     </span>
                   )}
@@ -510,7 +528,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                     )}
 
                     <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#141416] dark:text-slate-100 leading-snug">
+                      <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
                         {item.title}
                       </h3>
                       <p className="text-base font-extrabold text-[#FF5238] dark:text-blue-400 tabular-nums mt-0.5">
@@ -519,7 +537,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                     </div>
                   </div>
 
-                  <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed mb-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-3">
                     {item.subtitle}
                   </p>
 
@@ -527,7 +545,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                     {item.features.map((feat) => (
                       <li
                         key={feat}
-                        className="flex items-start gap-2 text-xs text-neutral-700 dark:text-slate-300"
+                        className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300"
                       >
                         <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                         <span>{feat}</span>
@@ -562,26 +580,26 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                             );
                           }
                         }}
-                        className={`w-full h-10 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`w-full h-11 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                           equipped
                             ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
-                            : 'bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-[#141416] dark:text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white'
                         }`}
                       >
                         {equipped ? (
                           <>
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Применено (нажмите чтобы снять)</span>
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            <span>Применено (снять)</span>
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-4 h-4" />
+                            <Sparkles className="w-4 h-4 shrink-0" />
                             <span>Применить</span>
                           </>
                         )}
                       </button>
                     ) : (
-                      <div className="w-full h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center justify-center gap-1.5">
+                      <div className="w-full h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center justify-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Открыто на аккаунте</span>
                       </div>
@@ -599,7 +617,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                           priceUsd: item.priceUsd,
                         })
                       }
-                      className="w-full h-10 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 transition-colors"
+                      className="w-full h-11 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 transition-colors whitespace-nowrap"
                     >
                       <CreditCard className="w-4 h-4" />
                       <span>Оплатить {item.priceRub} ₽</span>
@@ -613,18 +631,18 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
       )}
 
       {/* Произвольный донат автору */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6">
+      <div className="mm-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
               <HeartHandshake className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 Свободный донат на развитие MessageMe
               </h2>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
-                Поддержите проект переводом по СБП (Газпромбанк, Т-Банк, Сбербанк) или криптовалютой и получите значок «Меценат» в профиле.
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Поддержите проект с карты/СБП (Газпромбанк, Т-Банк, Сбербанк) или криптовалютой на наш кошелёк и получите значок «Меценат» в профиле.
               </p>
             </div>
           </div>
@@ -635,10 +653,10 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                 key={preset}
                 type="button"
                 onClick={() => setCustomRub(String(preset))}
-                className={`h-9 px-3 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                className={`h-10 px-3.5 rounded-xl text-xs font-bold cursor-pointer transition-colors whitespace-nowrap tabular-nums ${
                   customRub === String(preset)
                     ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                    : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-200 hover:bg-neutral-200 dark:hover:bg-slate-700'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {preset} ₽
@@ -649,7 +667,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
 
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <div className="sm:col-span-3 relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
               ₽
             </span>
             <input
@@ -659,7 +677,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
               step="50"
               value={customRub}
               onChange={(e) => setCustomRub(e.target.value)}
-              className="w-full h-11 pl-7 pr-3 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-[#141416] dark:text-slate-100 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+              className="w-full h-11 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
             />
           </div>
           <input
@@ -668,7 +686,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
             onChange={(e) => setCustomNote(e.target.value)}
             maxLength={140}
             placeholder="Пожелание или сообщение автору (необязательно)..."
-            className="sm:col-span-6 h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+            className="sm:col-span-6 h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
           />
           <motion.button
             whileTap={{ scale: 0.97 }}
@@ -688,7 +706,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                 note: customNote,
               });
             }}
-            className="sm:col-span-3 h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+            className="sm:col-span-3 h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 transition-colors whitespace-nowrap"
           >
             <Gem className="w-4 h-4" />
             <span>Поддержать</span>
@@ -697,40 +715,43 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
       </div>
 
       {/* Мои заявки */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 overflow-hidden">
-        <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-[#141416] dark:text-slate-100">
+      <div className="mm-card rounded-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
             История ваших покупок и донатов
           </h2>
-          <span className="text-xs text-neutral-400 tabular-nums">{orders.length}</span>
+          <span className="text-xs font-medium text-slate-400 tabular-nums">{orders.length}</span>
         </div>
 
         {orders.length === 0 ? (
-          <p className="p-8 text-center text-xs text-neutral-500 dark:text-slate-400">
+          <p className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
             У вас пока нет оформленных заказов.
           </p>
         ) : (
-          <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {orders.map((order) => (
               <div
                 key={order.id}
                 className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {order.item_title}
                     </span>
-                    <span className="text-xs font-mono text-neutral-400">{order.order_code}</span>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs font-mono text-slate-400">{order.order_code}</span>
+                    <span className="text-xs text-slate-400">
                       · {formatRelativeTime(order.created_at)}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {order.crypto_amount} ({order.network})
                     {order.amount_rub
-                      ? `${Math.round(order.amount_rub)} ₽ · ${order.network}`
-                      : `$${Number(order.amount_usd).toFixed(2)} · ${order.crypto_amount} ${order.network}`}
-                    {order.tx_hash ? ` · Чек/TX: ${order.tx_hash}` : ''}
+                      ? ` · ≈ ${Math.round(order.amount_rub)} ₽${
+                          order.bank_name ? ` (${order.bank_name})` : ''
+                        }`
+                      : ` · $${Number(order.amount_usd).toFixed(2)}`}
+                    {order.tx_hash ? ` · TX: ${order.tx_hash}` : ''}
                   </p>
                   {order.admin_comment && (
                     <p className="text-xs text-blue-600 dark:text-blue-400">
@@ -739,7 +760,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-3 shrink-0">
                   {order.status === 'awaiting_payment' && (
                     <button
                       type="button"
@@ -754,20 +775,20 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                         setActiveOrder(order);
                         setReceiptInput(order.tx_hash || '');
                       }}
-                      className="h-9 px-3 rounded-xl bg-[#FF5238] dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer"
+                      className="h-10 px-3.5 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
                     >
                       Подтвердить перевод
                     </button>
                   )}
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                    className={`inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap ${
                       order.status === 'approved'
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        ? 'text-emerald-600 dark:text-emerald-400'
                         : order.status === 'rejected'
-                          ? 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300'
+                          ? 'text-red-600 dark:text-red-400'
                           : order.status === 'pending_review'
-                            ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                            : 'bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-slate-300'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {order.status === 'approved' && (
@@ -811,7 +832,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setCheckoutItem(null)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
             />
 
             <motion.div
@@ -819,14 +840,15 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+              className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
             >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-100 dark:border-slate-800">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 shrink-0" />
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
                 <div className="min-w-0">
-                  <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100 truncate">
+                  <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
                     {checkoutItem.title}
                   </h2>
-                  <p className="text-xs text-neutral-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     К оплате:{' '}
                     <strong className="text-[#FF5238] dark:text-blue-400">
                       {checkoutItem.priceRub} ₽
@@ -837,49 +859,49 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                 <button
                   type="button"
                   onClick={() => setCheckoutItem(null)}
-                  className="w-9 h-9 rounded-xl text-neutral-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-5 overflow-y-auto thin-scrollbar space-y-4">
+              <div className="p-5 overflow-y-auto thin-scrollbar space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
                 {!activeOrder ? (
                   <>
-                    {/* Выбор способа: СБП или Крипто */}
-                    <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-neutral-100 dark:bg-slate-800">
+                    {/* Выбор способа: с банка РФ на криптокошелёк или напрямую криптокошельком */}
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
                       <button
                         type="button"
-                        disabled={sbpBanks.length === 0}
+                        disabled={sbpBanks.length === 0 || wallets.length === 0}
                         onClick={() => setPayMethod('sbp')}
-                        className={`h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-45 ${
+                        className={`h-10 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-45 whitespace-nowrap ${
                           payMethod === 'sbp'
-                            ? 'bg-white dark:bg-slate-900 text-[#141416] dark:text-white shadow-sm'
-                            : 'text-neutral-500 dark:text-slate-400'
+                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         <Landmark className="w-3.5 h-3.5 text-emerald-500" />
-                        <span>Перевод по СБП</span>
+                        <span>Банк РФ (СБП)</span>
                       </button>
                       <button
                         type="button"
                         disabled={wallets.length === 0}
                         onClick={() => setPayMethod('crypto')}
-                        className={`h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-45 ${
+                        className={`h-10 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-45 whitespace-nowrap ${
                           payMethod === 'crypto'
-                            ? 'bg-white dark:bg-slate-900 text-[#141416] dark:text-white shadow-sm'
-                            : 'text-neutral-500 dark:text-slate-400'
+                            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         <Wallet className="w-3.5 h-3.5 text-blue-500" />
-                        <span>Криптовалюта</span>
+                        <span>Криптокошелёк</span>
                       </button>
                     </div>
 
-                    {payMethod === 'sbp' ? (
-                      <div className="space-y-3">
-                        <label className="block text-xs font-bold text-neutral-600 dark:text-slate-300">
-                          Выберите банк для перевода по СБП
+                    {payMethod === 'sbp' && (
+                      <div className="space-y-2.5">
+                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                          1. Выберите банк, с которого будете оплачивать
                         </label>
                         <div className="grid grid-cols-1 gap-2">
                           {sbpBanks.map((bank) => {
@@ -893,7 +915,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
                                   selected
                                     ? 'border-[#FF5238] dark:border-blue-500 bg-[#FFF2EF]/60 dark:bg-blue-950/35'
-                                    : 'border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800/70'
+                                    : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -903,58 +925,16 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                                     {accent.short}
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="text-xs font-bold text-[#141416] dark:text-slate-100">
+                                    <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                                       {bank.bank_name}
                                     </p>
-                                    {bank.recipient_name && (
-                                      <p className="text-[11px] text-neutral-500 dark:text-slate-400 truncate">
-                                        Получатель: {bank.recipient_name}
-                                      </p>
-                                    )}
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                      Зачисление на криптокошелёк получателя
+                                    </p>
                                   </div>
                                 </div>
                                 <span className="text-xs font-extrabold text-[#FF5238] dark:text-blue-400 shrink-0 tabular-nums">
-                                  {checkoutItem.priceRub} ₽
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <label className="block text-xs font-bold text-neutral-600 dark:text-slate-300">
-                          Выберите сеть криптовалюты
-                        </label>
-                        <div className="grid grid-cols-1 gap-2">
-                          {wallets.map((w) => {
-                            const cryptoAmt = formatCryptoAmount(
-                              checkoutItem.priceUsd,
-                              w.symbol,
-                              rates
-                            );
-                            const selected = selectedWallet?.network === w.network;
-                            return (
-                              <button
-                                key={w.network}
-                                type="button"
-                                onClick={() => setSelectedNetwork(w.network)}
-                                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                                  selected
-                                    ? 'border-[#FF5238] dark:border-blue-500 bg-[#FFF2EF]/60 dark:bg-blue-950/35'
-                                    : 'border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800/70'
-                                }`}
-                              >
-                                <div>
-                                  <p className="text-xs font-bold text-[#141416] dark:text-slate-100">
-                                    {w.label}
-                                  </p>
-                                  <p className="text-[11px] font-mono text-neutral-400 truncate max-w-[230px]">
-                                    {w.address}
-                                  </p>
-                                </div>
-                                <span className="text-xs font-mono font-extrabold text-[#FF5238] dark:text-blue-400 shrink-0">
-                                  {cryptoAmt} {w.symbol}
+                                  ≈ {checkoutItem.priceRub} ₽
                                 </span>
                               </button>
                             );
@@ -963,48 +943,94 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                       </div>
                     )}
 
+                    <div className="space-y-2.5">
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                        {payMethod === 'sbp'
+                          ? '2. Сеть криптокошелька для зачисления средств'
+                          : 'Выберите сеть криптовалюты'}
+                      </label>
+                      <div className="grid grid-cols-1 gap-2">
+                        {wallets.map((w) => {
+                          const cryptoAmt = formatCryptoAmount(
+                            checkoutItem.priceUsd,
+                            w.symbol,
+                            rates
+                          );
+                          const selected = selectedWallet?.network === w.network;
+                          return (
+                            <button
+                              key={w.network}
+                              type="button"
+                              onClick={() => setSelectedNetwork(w.network)}
+                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                                selected
+                                  ? 'border-[#FF5238] dark:border-blue-500 bg-[#FFF2EF]/60 dark:bg-blue-950/35'
+                                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                              }`}
+                            >
+                              <div>
+                                <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                                  {w.label}
+                                </p>
+                                <p className="text-[11px] font-mono text-slate-400 truncate max-w-[230px]">
+                                  {w.address}
+                                </p>
+                              </div>
+                              <span className="text-xs font-mono font-extrabold text-[#FF5238] dark:text-blue-400 shrink-0 tabular-nums">
+                                {cryptoAmt} {w.symbol}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     <motion.button
                       whileTap={{ scale: 0.97 }}
                       type="button"
-                      disabled={creatingOrder}
+                      disabled={creatingOrder || !selectedWallet}
                       onClick={handleCreateOrder}
-                      className="w-full h-11 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full h-11 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
                     >
                       {creatingOrder && <Loader2 className="w-4 h-4 animate-spin" />}
-                      <span>Получить реквизиты для оплаты</span>
+                      <span>Перейти к оплате</span>
                     </motion.button>
                   </>
                 ) : (
                   <div className="space-y-4">
-                    <div className="p-4 rounded-2xl bg-[#F6F6F8] dark:bg-slate-800/80 border border-neutral-200/80 dark:border-slate-700 space-y-3">
+                    <div className="p-4 rounded-2xl mm-subsurface space-y-3">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-neutral-500 dark:text-slate-400">Номер заказа:</span>
-                        <span className="font-mono font-extrabold text-[#141416] dark:text-white">
+                        <span className="text-slate-500 dark:text-slate-400">Номер заказа:</span>
+                        <span className="font-mono font-extrabold text-slate-900 dark:text-white">
                           {activeOrder.order_code}
                         </span>
                       </div>
 
+                      {activeOrder.bank_name && (
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-500 dark:text-slate-400">Банк оплаты:</span>
+                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                            {activeOrder.bank_name} (≈{' '}
+                            {Math.round(Number(activeOrder.amount_rub || checkoutItem.priceRub))} ₽)
+                          </span>
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-neutral-500 dark:text-slate-400">
-                          {activeOrder.payment_method === 'sbp' ? 'Банк и сумма:' : 'Сумма перевода:'}
+                        <span className="text-slate-500 dark:text-slate-400">
+                          К зачислению на кошелёк:
                         </span>
-                        <span className="font-extrabold text-[#FF5238] dark:text-blue-400">
-                          {activeOrder.payment_method === 'sbp'
-                            ? `${activeOrder.bank_name || activeOrder.network} · ${Math.round(
-                                Number(activeOrder.amount_rub || checkoutItem.priceRub)
-                              )} ₽`
-                            : `${activeOrder.crypto_amount} (${activeOrder.network})`}
+                        <span className="font-mono font-extrabold text-[#FF5238] dark:text-blue-400 tabular-nums">
+                          {activeOrder.crypto_amount} ({activeOrder.network})
                         </span>
                       </div>
 
                       <div className="space-y-1.5">
-                        <span className="text-xs text-neutral-500 dark:text-slate-400">
-                          {activeOrder.payment_method === 'sbp'
-                            ? 'Номер телефона для перевода по СБП:'
-                            : 'Адрес кошелька получателя:'}
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          Адрес криптокошелька получателя:
                         </span>
-                        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-neutral-200 dark:border-slate-700">
-                          <code className="flex-1 text-xs font-mono font-bold text-[#141416] dark:text-slate-100 break-all">
+                        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-slate-200 dark:border-slate-700">
+                          <code className="flex-1 text-xs font-mono font-bold text-slate-900 dark:text-slate-100 break-all">
                             {activeOrder.wallet_address}
                           </code>
                           <button
@@ -1012,11 +1038,11 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                             onClick={() =>
                               void handleCopy(
                                 activeOrder.wallet_address,
-                                activeOrder.payment_method === 'sbp' ? 'Номер СБП' : 'Адрес',
+                                'Адрес кошелька',
                                 'pay-target'
                               )
                             }
-                            className="h-8 px-2.5 rounded-lg bg-neutral-100 dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             {copiedId === 'pay-target' ? (
                               <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -1029,52 +1055,67 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                       </div>
 
                       {activeOrder.payment_method === 'sbp' && (
-                        <p className="text-[11px] text-neutral-500 dark:text-slate-400 leading-relaxed">
-                          Откройте приложение вашего банка → «Перевести по СБП» → укажите номер и выберите{' '}
-                          <strong>{activeOrder.bank_name || 'указанный банк'}</strong>. В комментарии к переводу можете указать код{' '}
-                          <span className="font-mono font-bold">{activeOrder.order_code}</span>.
-                        </p>
+                        <div className="space-y-2.5 pt-1">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Оплатите с карты или СБП <strong>{activeOrder.bank_name || 'выбранного банка'}</strong> через любой удобный обменник или P2P-кошелёк (например, BestChange или Telegram @wallet), указав адрес получателя выше и сумму{' '}
+                            <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                              {activeOrder.crypto_amount}
+                            </span>
+                            . Средства поступят напрямую на наш криптокошелёк.
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <a
+                              href="https://www.bestchange.ru/"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-9 px-3 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>BestChange</span>
+                            </a>
+                            <a
+                              href="https://t.me/wallet"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-9 px-3 rounded-xl bg-sky-600/15 hover:bg-sky-600/25 text-sky-700 dark:text-sky-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Telegram @wallet</span>
+                            </a>
+                          </div>
+                        </div>
                       )}
 
-                      {activeOrder.payment_method === 'crypto' &&
-                        selectedWallet &&
-                        buildWalletPaymentUri(
-                          selectedWallet,
-                          activeOrder.crypto_amount,
-                          activeOrder.order_code
-                        ) && (
+                      {(() => {
+                        const orderWallet =
+                          wallets.find((w) => w.network === activeOrder.network) || selectedWallet;
+                        const numericCrypto = activeOrder.crypto_amount.split(' ')[0] || '0';
+                        const uri = orderWallet
+                          ? buildWalletPaymentUri(orderWallet, numericCrypto, activeOrder.order_code)
+                          : null;
+                        if (!uri) return null;
+                        return (
                           <a
-                            href={
-                              buildWalletPaymentUri(
-                                selectedWallet,
-                                activeOrder.crypto_amount,
-                                activeOrder.order_code
-                              )!
-                            }
-                            className="w-full h-9 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-300 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                            href={uri}
+                            className="w-full h-10 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-300 text-xs font-bold inline-flex items-center justify-center gap-1.5"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             <span>Открыть в криптокошельке</span>
                           </a>
-                        )}
+                        );
+                      })()}
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-[#141416] dark:text-slate-200">
-                        {activeOrder.payment_method === 'sbp'
-                          ? 'Подтверждение перевода (имя отправителя или последние 4 цифры телефона)'
-                          : 'TX Hash / идентификатор транзакции'}
+                      <label className="block text-xs font-bold text-slate-900 dark:text-slate-200">
+                        TX Hash / ссылка на транзакцию
                       </label>
                       <input
                         type="text"
                         value={receiptInput}
                         onChange={(e) => setReceiptInput(e.target.value)}
-                        placeholder={
-                          activeOrder.payment_method === 'sbp'
-                            ? 'Например: Иван И. · *4589 (переведено через СБП)'
-                            : 'Вставьте TX Hash или ссылку на транзакцию...'
-                        }
-                        className="w-full h-10 px-3 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+                        placeholder="Вставьте TX Hash или ссылку на транзакцию..."
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
                       />
                     </div>
 
@@ -1083,7 +1124,7 @@ export function StorePage({ onOpenAdmin }: StorePageProps) {
                       type="button"
                       disabled={submittingProof}
                       onClick={handleSubmitProof}
-                      className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
                     >
                       {submittingProof ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

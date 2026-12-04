@@ -295,37 +295,74 @@ export function isStoreSchemaMissingError(error: unknown): boolean {
   );
 }
 
+export const DEFAULT_SBP_BANKS: SbpBankConfig[] = [
+  {
+    bank_id: 'gazprom',
+    bank_name: 'Газпромбанк',
+    phone: '',
+    recipient_name: '',
+    is_enabled: true,
+    updated_at: '',
+  },
+  {
+    bank_id: 'tbank',
+    bank_name: 'Т-Банк (Тинькофф)',
+    phone: '',
+    recipient_name: '',
+    is_enabled: true,
+    updated_at: '',
+  },
+  {
+    bank_id: 'sber',
+    bank_name: 'Сбербанк',
+    phone: '',
+    recipient_name: '',
+    is_enabled: true,
+    updated_at: '',
+  },
+];
+
 export async function fetchSbpBanks(onlyEnabled = true): Promise<SbpBankConfig[]> {
   const supabase = requireSupabase();
-  let query = supabase.from('sbp_banks').select('*').order('bank_id', { ascending: true });
-  if (onlyEnabled) {
-    query = query.eq('is_enabled', true);
-  }
-  const { data, error } = await query;
+  const { data, error } = await supabase
+    .from('sbp_banks')
+    .select('*')
+    .order('bank_id', { ascending: true });
+
   if (error) {
-    if (isStoreSchemaMissingError(error)) return [];
+    if (isStoreSchemaMissingError(error)) return DEFAULT_SBP_BANKS;
     throw error;
   }
-  return ((data || []) as SbpBankConfig[]).filter((b) =>
-    onlyEnabled ? Boolean(b.phone.trim()) && b.is_enabled : true
+
+  const rows = (data || []) as SbpBankConfig[];
+  if (rows.length === 0) {
+    return DEFAULT_SBP_BANKS;
+  }
+
+  // Если таблица осталась с дефолтными выключенными строками из миграции v7 (ни один банк не настраивался вручную),
+  // считаем все 3 банка включёнными по умолчанию, так как личные реквизиты админа не требуются.
+  const untouchedMigrationDefaults = rows.every(
+    (b) => !b.is_enabled && !b.phone.trim() && !b.recipient_name.trim()
   );
+
+  const normalized = untouchedMigrationDefaults
+    ? rows.map((b) => ({ ...b, is_enabled: true }))
+    : rows;
+
+  return onlyEnabled ? normalized.filter((b) => b.is_enabled) : normalized;
 }
 
 export async function updateSbpBank(params: {
   bank_id: SbpBankId;
-  phone: string;
-  recipient_name: string;
   is_enabled: boolean;
 }): Promise<SbpBankConfig> {
   const supabase = requireSupabase();
-  const cleanPhone = params.phone.trim();
-  const cleanRecipient = params.recipient_name.trim();
   const { data, error } = await supabase
     .from('sbp_banks')
     .update({
-      phone: cleanPhone,
-      recipient_name: cleanRecipient,
-      is_enabled: Boolean(cleanPhone) && params.is_enabled,
+      phone: '',
+      recipient_name: 'crypto_payout',
+      is_enabled: params.is_enabled,
     })
     .eq('bank_id', params.bank_id)
     .select('*')
@@ -407,11 +444,14 @@ export async function createSbpStoreOrder(params: {
   itemId: string;
   itemTitle: string;
   bank: SbpBankConfig;
+  wallet: CryptoWallet;
   amountRub: number;
+  amountUsd: number;
+  cryptoAmount: string;
   note?: string;
 }): Promise<StoreOrder> {
-  if (!params.bank.phone.trim()) {
-    throw new Error('Для выбранного банка СБП ещё не указан номер телефона');
+  if (!params.wallet.address.trim()) {
+    throw new Error('Администратор ещё не указал криптокошелёк для получения оплаты');
   }
   if (!Number.isFinite(params.amountRub) || params.amountRub < 50 || params.amountRub > 500000) {
     throw new Error('Укажите корректную сумму от 50 ₽ до 500 000 ₽');
@@ -419,7 +459,6 @@ export async function createSbpStoreOrder(params: {
 
   const supabase = requireSupabase();
   const orderCode = `MM-${Math.floor(100000 + Math.random() * 900000)}`;
-  const approxUsd = Number((params.amountRub / 95).toFixed(2));
 
   const { data, error } = await supabase
     .from('store_orders')
@@ -430,11 +469,11 @@ export async function createSbpStoreOrder(params: {
       item_title: params.itemTitle,
       payment_method: 'sbp',
       bank_name: params.bank.bank_name,
-      network: `СБП · ${params.bank.bank_name}`,
-      wallet_address: params.bank.phone.trim(),
-      amount_usd: approxUsd,
+      network: params.wallet.network,
+      wallet_address: params.wallet.address.trim(),
+      amount_usd: Number(params.amountUsd.toFixed(2)),
       amount_rub: Number(params.amountRub.toFixed(2)),
-      crypto_amount: `${Math.round(params.amountRub)} ₽`,
+      crypto_amount: `${params.cryptoAmount} ${params.wallet.symbol}`,
       note: (params.note || '').trim().slice(0, 300),
       status: 'awaiting_payment',
     })

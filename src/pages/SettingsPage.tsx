@@ -196,63 +196,65 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-7 space-y-5">
+    <div className="max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#141416] dark:text-slate-100">Настройки</h1>
-        <p className="text-sm text-neutral-500 dark:text-slate-400 mt-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Настройки
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Оформление, громкость, твинк-аккаунты и уведомления
         </p>
       </div>
 
       {/* Оформление */}
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+      <section className="mm-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900 dark:text-slate-100">
           <Palette className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
           <span>Оформление интерфейса</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <motion.button
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.99 }}
             type="button"
             onClick={() => setTheme('light')}
             className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
               theme === 'light'
-                ? 'border-[#FF5238] bg-[#FFF2EF]/60 ring-2 ring-[#FF5238]/15'
-                : 'border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800'
+                ? 'border-[#FF5238] bg-[#FFF5F2] ring-2 ring-[#FF5238]/15'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70'
             }`}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF5238] to-[#FF7A2F] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#FF5238] text-white flex items-center justify-center shrink-0">
               <Sun className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Светлая тема
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Чистый светлый фон и коралловый акцент
               </p>
             </div>
           </motion.button>
 
           <motion.button
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.99 }}
             type="button"
             onClick={() => setTheme('dark')}
             className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
               theme === 'dark'
-                ? 'border-blue-500 bg-blue-950/50 ring-2 ring-blue-500/25'
-                : 'border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800'
+                ? 'border-blue-500 bg-blue-950/45 ring-2 ring-blue-500/25'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70'
             }`}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 via-blue-900 to-blue-600 text-blue-200 flex items-center justify-center shrink-0 border border-blue-500/30">
+            <div className="w-10 h-10 rounded-xl bg-slate-900 text-blue-300 flex items-center justify-center shrink-0 border border-blue-500/30">
               <Moon className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Тёмно-синяя тема
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Глубокий тёмный фон с синим акцентом
               </p>
             </div>
@@ -261,30 +263,30 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
       </section>
 
       {/* Мультиаккаунт (Твинки) и сессия */}
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+      <section className="mm-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900 dark:text-slate-100">
             <Users className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
-            <span>Аккаунты и твинки ({savedAccounts.length})</span>
+            <span className="tabular-nums">Аккаунты и твинки ({savedAccounts.length})</span>
           </div>
 
           <motion.button
-            whileTap={{ scale: 0.96 }}
+            whileTap={{ scale: 0.97 }}
             type="button"
             onClick={onOpenAccountSwitcher}
-            className="h-9 px-3.5 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold cursor-pointer"
+            className="h-9 px-3.5 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:bg-[#FFE6E0] dark:hover:bg-blue-500/25 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             Переключить / Добавить твинк
           </motion.button>
         </div>
 
-        <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <div className="py-3 flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Запомнить меня
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Сохранять вход в этот аккаунт после закрытия сайта для быстрого доступа
               </p>
             </div>
@@ -303,7 +305,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
               className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
                 rememberMe
                   ? 'bg-[#FF5238] dark:bg-blue-600'
-                  : 'bg-neutral-300 dark:bg-slate-700'
+                  : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span
@@ -316,10 +318,10 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
 
           <div className="py-3 flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Спрашивать выбор аккаунта при входе
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Если добавлено 2 и более аккаунта, уточнять профиль при открытии сайта
               </p>
             </div>
@@ -331,7 +333,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
               className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
                 askAccountOnStart
                   ? 'bg-[#FF5238] dark:bg-blue-600'
-                  : 'bg-neutral-300 dark:bg-slate-700'
+                  : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span
@@ -345,15 +347,15 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
       </section>
 
       {/* Уведомления, звуки и громкость */}
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+      <section className="mm-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900 dark:text-slate-100">
             <Bell className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
             <span>Уведомления и громкость</span>
           </div>
 
           <motion.button
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.97 }}
             type="button"
             onClick={() => {
               playNotificationSound(true, notifVolume);
@@ -368,20 +370,20 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
                 body: 'Так выглядят живые визуальные уведомления о сообщениях и событиях!',
               });
             }}
-            className="h-8 px-3 rounded-lg bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 hover:bg-[#FFE6E0] dark:hover:bg-blue-500/25 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Volume2 className="w-3.5 h-3.5" />
             <span>Тест уведомления</span>
           </motion.button>
         </div>
 
-        <div className="divide-y divide-neutral-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <div className="py-3 flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Звуковые сигналы
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Воспроизводить звук при новых уведомлениях и сообщениях
               </p>
             </div>
@@ -393,7 +395,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
               className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
                 soundsOn
                   ? 'bg-[#FF5238] dark:bg-blue-600'
-                  : 'bg-neutral-300 dark:bg-slate-700'
+                  : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span
@@ -406,8 +408,8 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
 
           {/* Регулятор громкости уведомлений */}
           <div className="py-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#141416] dark:text-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 <Volume2 className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                 <span>Громкость уведомлений</span>
               </div>
@@ -428,10 +430,10 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
                         handleNotifVolumeChange(preset.val);
                         if (preset.val > 0) playNotificationSound(true, preset.val);
                       }}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer tabular-nums ${
                         active
                           ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                          : 'bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
                       {preset.label}
@@ -452,8 +454,8 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
 
           {/* Регулятор громкости MP3 плеера */}
           <div className="py-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#141416] dark:text-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 <Music className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
                 <span>Громкость MP3-плеера</span>
               </div>
@@ -470,10 +472,10 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
                       key={preset.label}
                       type="button"
                       onClick={() => handlePlayerVolumeChange(preset.val)}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer tabular-nums ${
                         active
                           ? 'bg-[#FF5238] dark:bg-blue-600 text-white'
-                          : 'bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
                       {preset.label}
@@ -494,10 +496,10 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
             return (
               <div key={item.key} className="py-3 flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {item.title}
                   </p>
-                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {item.subtitle}
                   </p>
                 </div>
@@ -509,7 +511,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
                   className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
                     enabled
                       ? 'bg-[#FF5238] dark:bg-blue-600'
-                      : 'bg-neutral-300 dark:bg-slate-700'
+                      : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <span
@@ -524,10 +526,10 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
 
           <div className="py-3 flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Видимость статуса «в сети»
               </p>
-              <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Показывать другим, когда вы онлайн и во сколько были в сети
               </p>
             </div>
@@ -557,7 +559,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
               className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
                 profile.show_last_seen !== false
                   ? 'bg-[#FF5238] dark:bg-blue-600'
-                  : 'bg-neutral-300 dark:bg-slate-700'
+                  : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
               <span
@@ -571,26 +573,26 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
       </section>
 
       {/* Профиль и аккаунт */}
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5 text-sm font-bold text-[#141416] dark:text-slate-100">
+      <section className="mm-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900 dark:text-slate-100">
           <User className="w-4 h-4 text-[#FF5238] dark:text-blue-400" />
           <span>Профиль и пароль</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-neutral-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <p className="text-xs text-neutral-500 dark:text-slate-400 flex items-center gap-1.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5" />
               Электронная почта
             </p>
-            <p className="text-sm font-semibold text-[#141416] dark:text-slate-100 mt-0.5">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
               {user.email}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setEditProfileOpen(true)}
-            className="h-10 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 text-xs font-semibold text-[#141416] dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-800 cursor-pointer"
+            className="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
           >
             Редактировать профиль
           </button>
@@ -598,7 +600,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
 
         {/* Смена пароля */}
         <form onSubmit={handleChangePassword} className="space-y-3 pt-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-slate-300">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <KeyRound className="w-3.5 h-3.5 text-[#FF5238] dark:text-blue-400" />
             <span>Смена пароля</span>
           </div>
@@ -608,20 +610,20 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Новый пароль (мин. 8 симв.)"
-              className="h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+              className="h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
             />
             <input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Повторите пароль"
-              className="h-11 px-3.5 rounded-xl border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
+              className="h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-[#FF5238] dark:focus:border-blue-500"
             />
           </div>
           <button
             type="submit"
             disabled={savingPassword || !newPassword}
-            className="h-10 px-4 rounded-xl bg-[#141416] hover:bg-neutral-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
           >
             {savingPassword ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -634,14 +636,14 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
       </section>
 
       {/* Безопасность и выход */}
-      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <section className="mm-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
             <Shield className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-sm font-bold text-[#141416] dark:text-slate-100">Выход из сессии</p>
-            <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Выход из сессии</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Завершить текущий сеанс (вы можете сохранить быстрый вход)
             </p>
           </div>
@@ -650,7 +652,7 @@ export function SettingsPage({ onOpenAccountSwitcher }: SettingsPageProps) {
         <button
           type="button"
           onClick={() => setConfirmSignOut(true)}
-          className="h-10 px-4 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/15 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+          className="h-10 px-4 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/15 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
         >
           <LogOut className="w-4 h-4" />
           <span>Выйти из аккаунта</span>

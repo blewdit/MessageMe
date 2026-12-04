@@ -133,11 +133,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <motion.div
                 key={banner.id}
                 layout
-                initial={{ opacity: 0, y: -28, scale: 0.92 }}
+                initial={{ opacity: 0, y: -20, scale: 0.94 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -18, scale: 0.94 }}
-                transition={{ type: 'spring', stiffness: 440, damping: 30 }}
-                className="pointer-events-auto relative overflow-hidden rounded-2xl border border-neutral-200/90 dark:border-slate-700/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-black/15 dark:shadow-black/60 p-3.5 pb-4 flex items-center gap-3"
+                exit={{ opacity: 0, y: -14, scale: 0.95 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-auto relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-xl shadow-slate-900/10 dark:shadow-black/50 p-3.5 pb-4 flex items-center gap-3"
               >
                 <button
                   type="button"
@@ -162,17 +162,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-[#FF5238] dark:text-blue-400">
+                      <span className="text-[11px] font-semibold text-[#FF5238] dark:text-blue-400">
                         {typeLabel}
                       </span>
-                      <span className="text-[10px] text-neutral-400 dark:text-slate-500 shrink-0">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
                         сейчас
                       </span>
                     </div>
-                    <p className="text-xs font-bold text-[#141416] dark:text-slate-100 truncate mt-0.5">
+                    <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate mt-0.5">
                       {banner.title}
                     </p>
-                    <p className="text-xs text-neutral-600 dark:text-slate-300 line-clamp-2 leading-snug mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug mt-0.5">
                       {banner.body}
                     </p>
                   </div>
@@ -182,7 +182,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => dismissBanner(banner.id)}
                   aria-label="Скрыть уведомление"
-                  className="w-7 h-7 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer self-start"
+                  className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer self-start"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -192,7 +192,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   animate={{ scaleX: 0 }}
                   transition={{ duration: 5.1, ease: 'linear' }}
                   style={{ transformOrigin: 'left' }}
-                  className={`absolute bottom-0 left-0 right-0 h-[2.5px] opacity-80 ${progressColor}`}
+                  className={`absolute bottom-0 left-0 right-0 h-[2px] opacity-80 ${progressColor}`}
                 />
               </motion.div>
             );
@@ -203,7 +203,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Системные уведомления */}
       <div
         aria-live="polite"
-        className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"
+        className="fixed bottom-16 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"
       >
         <AnimatePresence initial={false}>
           {toasts.map((toast) => {
@@ -216,10 +216,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
             const toneClass =
               toast.variant === 'success'
-                ? 'border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-slate-900 text-[#141416] dark:text-slate-100'
+                ? 'border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100'
                 : toast.variant === 'error'
-                  ? 'border-red-200 dark:border-red-800/70 bg-white dark:bg-slate-900 text-[#141416] dark:text-slate-100'
-                  : 'border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#141416] dark:text-slate-100';
+                  ? 'border-red-200 dark:border-red-800/70 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100'
+                  : 'border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100';
 
             const iconClass =
               toast.variant === 'success'
@@ -232,11 +232,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <motion.div
                 key={toast.id}
                 layout
-                initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                initial={{ opacity: 0, y: 12, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg shadow-black/5 dark:shadow-black/40 ${toneClass}`}
+                exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg shadow-slate-900/5 dark:shadow-black/40 ${toneClass}`}
               >
                 <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${iconClass}`} aria-hidden="true" />
                 <p className="text-sm font-medium leading-snug flex-1">{toast.message}</p>
@@ -244,7 +244,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => dismiss(toast.id)}
                   aria-label="Закрыть уведомление"
-                  className="text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 transition-colors p-0.5 rounded-md cursor-pointer"
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-1 rounded-md cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

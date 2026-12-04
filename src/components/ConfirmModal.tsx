@@ -44,14 +44,14 @@ export function ConfirmModal({
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 p-6 shadow-xl"
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl"
           >
             <button
               type="button"
               onClick={onCancel}
               aria-label="Закрыть окно"
-              className="absolute top-4 right-4 text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 p-1.5 rounded-lg cursor-pointer"
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-lg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -67,8 +67,8 @@ export function ConfirmModal({
                 <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-bold text-[#141416] dark:text-slate-100">{title}</h3>
-                <p className="mt-1.5 text-sm text-neutral-600 dark:text-slate-400 leading-relaxed">
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   {description}
                 </p>
               </div>
@@ -79,7 +79,7 @@ export function ConfirmModal({
                 type="button"
                 onClick={onCancel}
                 disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-neutral-700 dark:text-slate-300 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
                 {cancelLabel}
               </button>
@@ -90,7 +90,7 @@ export function ConfirmModal({
                 className={`px-4 py-2 text-sm font-semibold text-white rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                   danger
                     ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-[#FF5238] dark:bg-blue-600 hover:bg-[#EB3B22] dark:hover:bg-blue-500'
+                    : 'bg-[#FF5238] dark:bg-blue-600 hover:bg-[#E03521] dark:hover:bg-blue-500'
                 }`}
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}

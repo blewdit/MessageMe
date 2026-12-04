@@ -76,10 +76,10 @@ export function ChannelInfoModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-neutral-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
+            className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
           >
             {/* Обложка */}
-            <div className="relative h-32 bg-gradient-to-br from-[#FF5238]/25 via-[#FF7A2F]/20 to-amber-100/70 dark:from-blue-600/30 dark:via-indigo-600/20 dark:to-slate-800 shrink-0">
+            <div className="relative h-32 bg-gradient-to-br from-slate-200/90 via-slate-100 to-[#FFE4DF]/70 dark:from-slate-800 dark:via-slate-800/90 dark:to-blue-950/60 shrink-0">
               {validCover && (
                 <img
                   src={validCover}
@@ -93,7 +93,7 @@ export function ChannelInfoModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть информацию о канале"
-                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer"
+                className="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -115,7 +115,7 @@ export function ChannelInfoModal({
                     onClick={() => onShareChannel(channel)}
                     title="Скопировать ссылку на канал"
                     aria-label="Поделиться каналом"
-                    className="h-10 w-10 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-neutral-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                    className="h-10 w-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Share2 className="w-4 h-4" />
                   </button>
@@ -127,7 +127,7 @@ export function ChannelInfoModal({
                         onClose();
                         onEditChannel(channel);
                       }}
-                      className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Settings className="w-3.5 h-3.5" />
                       <span>Настройки</span>
@@ -139,8 +139,8 @@ export function ChannelInfoModal({
                       onClick={() => onToggleSubscribe(channel)}
                       className={`h-10 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                         channel.is_subscribed
-                          ? 'bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#141416] dark:text-slate-200'
-                          : 'bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white'
+                          ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-200'
+                          : 'bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white'
                       }`}
                     >
                       {subscribing ? (
@@ -157,7 +157,7 @@ export function ChannelInfoModal({
               </div>
 
               <div className="mt-3.5">
-                <h2 className="text-xl font-extrabold text-[#141416] dark:text-slate-100 break-words flex items-center gap-1.5 flex-wrap">
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 break-words flex items-center gap-1.5 flex-wrap">
                   <span>{channel.title}</span>
                   {channel.is_verified && (
                     <BadgeCheck
@@ -166,7 +166,7 @@ export function ChannelInfoModal({
                     />
                   )}
                 </h2>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400 tabular-nums">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   <span className="font-mono">@{channel.handle}</span>
                   <span className="mx-1.5" aria-hidden="true">
                     ·
@@ -176,26 +176,26 @@ export function ChannelInfoModal({
               </div>
 
               {channel.description && (
-                <div className="mt-4 p-3.5 rounded-2xl bg-[#F6F6F8] dark:bg-slate-800/70">
-                  <p className="text-xs font-semibold text-neutral-400 dark:text-slate-500 uppercase tracking-wide mb-1">
+                <div className="mt-4 p-3.5 rounded-2xl mm-subsurface">
+                  <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 mb-1">
                     О канале
                   </p>
-                  <p className="text-sm text-[#141416] dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
+                  <p className="text-sm text-slate-900 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
                     {channel.description}
                   </p>
                 </div>
               )}
 
-              <div className="mt-4 divide-y divide-neutral-100 dark:divide-slate-800 border-t border-neutral-100 dark:border-slate-800">
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => {
                     onClose();
                     onOpenProfile(channel.owner.id);
                   }}
-                  className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-neutral-50 dark:hover:bg-slate-800/50 rounded-xl px-2 -mx-2 transition-colors cursor-pointer"
+                  className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl px-2 -mx-2 transition-colors cursor-pointer"
                 >
-                  <span className="flex items-center gap-2.5 text-xs text-neutral-500 dark:text-slate-400">
+                  <span className="flex items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
                     <User className="w-4 h-4" />
                     <span>Автор канала</span>
                   </span>
@@ -205,21 +205,21 @@ export function ChannelInfoModal({
                 </button>
 
                 <div className="py-3 flex items-center justify-between gap-3 text-xs">
-                  <span className="flex items-center gap-2.5 text-neutral-500 dark:text-slate-400">
+                  <span className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
                     <MessageSquare className="w-4 h-4" />
                     <span>Комментарии</span>
                   </span>
-                  <span className="font-semibold text-[#141416] dark:text-slate-200">
+                  <span className="font-semibold text-slate-900 dark:text-slate-200">
                     {channel.allow_comments ? 'Включены' : 'Отключены'}
                   </span>
                 </div>
 
-                <div className="py-3 flex items-center justify-between gap-3 text-xs">
-                  <span className="flex items-center gap-2.5 text-neutral-500 dark:text-slate-400">
+                <div className="py-3 flex items-center justify-between gap-3 text-xs pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <span className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
                     <Calendar className="w-4 h-4" />
                     <span>Создан</span>
                   </span>
-                  <span className="font-medium text-neutral-700 dark:text-slate-300">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">
                     {formatJoinedDate(channel.created_at)}
                   </span>
                 </div>

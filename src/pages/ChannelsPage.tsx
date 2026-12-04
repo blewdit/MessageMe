@@ -823,16 +823,16 @@ export function ChannelsPage({
 
   if (schemaMissing) {
     return (
-      <div className="min-h-[calc(100dvh-6.5rem)] md:min-h-screen flex items-center justify-center p-4 sm:p-8 bg-[#F6F6F8] dark:bg-[#070B14]">
-        <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-neutral-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-4">
+      <div className="min-h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] md:min-h-screen flex items-center justify-center p-4 sm:p-8 bg-[#F7F8FA] dark:bg-[#070B14]">
+        <div className="w-full max-w-xl mm-card p-6 sm:p-8 space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center">
             <Database className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-[#141416] dark:text-slate-100">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
               Подключите таблицы каналов в Supabase
             </h1>
-            <p className="mt-1.5 text-sm text-neutral-600 dark:text-slate-400 leading-relaxed">
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Чтобы разделы каналов, подписки, просмотры и реакции заработали, выполните
               миграцию <span className="font-mono text-xs">supabase/migration_v4_channels.sql</span>{' '}
               в Supabase SQL Editor и нажмите «Проверить».
@@ -842,7 +842,7 @@ export function ChannelsPage({
             <button
               type="button"
               onClick={handleCopySql}
-              className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               {sqlCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               <span>{sqlCopied ? 'SQL скопирован' : 'Скопировать SQL'}</span>
@@ -853,7 +853,7 @@ export function ChannelsPage({
                 setLoadingChannels(true);
                 loadChannels();
               }}
-              className="h-10 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-neutral-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               Проверить подключение
             </button>
@@ -866,21 +866,21 @@ export function ChannelsPage({
   const isOwner = Boolean(activeChannel && userId === activeChannel.owner_id);
 
   return (
-    <div className="h-[calc(100dvh-6.5rem)] md:h-screen flex bg-white dark:bg-slate-950 overflow-hidden">
+    <div className="h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] md:h-screen flex bg-[#F7F8FA] dark:bg-slate-950 overflow-hidden">
       {/* Левая колонка: каталог и подписки на каналы */}
       <div
-        className={`w-full md:w-[330px] xl:w-[370px] border-r border-neutral-200/80 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0 ${
+        className={`w-full md:w-[330px] xl:w-[370px] border-r border-slate-200/80 dark:border-slate-800 flex flex-col bg-white dark:bg-slate-900 shrink-0 ${
           activeChannelId ? 'hidden md:flex' : 'flex'
         }`}
       >
-        <div className="p-4 border-b border-neutral-100 dark:border-slate-800 space-y-3">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-xl font-extrabold text-[#141416] dark:text-slate-100">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Каналы
             </h1>
             <motion.button
               type="button"
-              whileTap={{ scale: 0.94 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => {
                 setEditingChannel(null);
                 setFormModalOpen(true);
@@ -893,17 +893,17 @@ export function ChannelsPage({
           </div>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Поиск каналов или @ссылки..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F6F6F8] dark:bg-slate-800 text-xs sm:text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F7F8FA] dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-slate-200/70 dark:border-slate-700/60 focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
             />
           </div>
 
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F6F6F8] dark:bg-slate-800/80 gap-1">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F7F8FA] dark:bg-slate-800/80 gap-1">
             {(
               [
                 { id: 'subs', label: 'Мои подписки' },
@@ -918,14 +918,14 @@ export function ChannelsPage({
                   onClick={() => setListTab(tab.id)}
                   className={`relative h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'text-[#141416] dark:text-white'
-                      : 'text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200'
+                      ? 'text-slate-900 dark:text-white'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="channels-list-tab"
-                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                       className="absolute inset-0 rounded-lg bg-white dark:bg-slate-900 shadow-xs"
                     />
                   )}
@@ -944,23 +944,23 @@ export function ChannelsPage({
               <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto mb-3">
                 <Megaphone className="w-5 h-5" />
               </div>
-              <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {searchQuery
                   ? 'Каналы не найдены'
                   : listTab === 'subs'
                     ? 'Нет подписок на каналы'
                     : 'Каналов пока нет'}
               </p>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {listTab === 'subs' && channels.length > 0
                   ? 'Откройте вкладку «Все каналы» или создайте собственный канал.'
-                  : 'Нажмите «Создать», чтобы запустить свой первый Telegram-канал.'}
+                  : 'Нажмите «Создать», чтобы запустить свой первый авторский канал.'}
               </p>
               {listTab === 'subs' && channels.length > 0 && !searchQuery && (
                 <button
                   type="button"
                   onClick={() => setListTab('all')}
-                  className="mt-3 h-9 px-3.5 rounded-xl bg-neutral-100 dark:bg-slate-800 text-xs font-semibold text-[#141416] dark:text-slate-200 hover:opacity-90 cursor-pointer"
+                  className="mt-3 h-9 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   Смотреть все каналы
                 </button>
@@ -979,13 +979,13 @@ export function ChannelsPage({
                 <motion.button
                   key={ch.id}
                   layout
-                  whileTap={{ scale: 0.985 }}
+                  whileTap={{ scale: 0.99 }}
                   type="button"
                   onClick={() => setActiveChannelId(ch.id)}
-                  className={`w-full p-2.5 sm:p-3 rounded-2xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                  className={`w-full p-2.5 sm:p-3 rounded-2xl flex items-center gap-3 text-left transition-colors cursor-pointer min-h-[60px] ${
                     active
-                      ? 'bg-[#FFF2EF] dark:bg-blue-950/60'
-                      : 'hover:bg-neutral-50 dark:hover:bg-slate-800/70'
+                      ? 'bg-[#FFF5F2] dark:bg-blue-950/65 ring-1 ring-[#FF5238]/20 dark:ring-blue-500/30'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <Avatar
@@ -999,8 +999,8 @@ export function ChannelsPage({
                       <p
                         className={`text-sm font-bold truncate flex items-center gap-1 ${
                           active
-                            ? 'text-[#C72B16] dark:text-blue-300'
-                            : 'text-[#141416] dark:text-slate-100'
+                            ? 'text-[#D6361F] dark:text-blue-300'
+                            : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         <span className="truncate">{ch.title}</span>
@@ -1008,21 +1008,21 @@ export function ChannelsPage({
                           <BadgeCheck className="w-3.5 h-3.5 text-sky-500 dark:text-blue-400 shrink-0" />
                         )}
                       </p>
-                      <span className="text-[11px] text-neutral-400 dark:text-slate-500 shrink-0 tabular-nums">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 shrink-0 tabular-nums">
                         {formatRelativeTime(ch.last_post?.created_at || ch.updated_at)}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-slate-400 truncate">
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
                       {previewText}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-neutral-400 dark:text-slate-500 tabular-nums truncate">
+                    <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 tabular-nums truncate">
                       <span>{formatSubscribersCount(ch.subscribers_count)}</span>
                       {mine && (
                         <>
                           <span className="mx-1.5" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-[#FF5238] dark:text-blue-400 font-medium">
+                          <span className="text-[#FF5238] dark:text-blue-400 font-semibold">
                             Ваш канал
                           </span>
                         </>
@@ -1045,29 +1045,29 @@ export function ChannelsPage({
         {!activeChannel ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-              className="w-16 h-16 rounded-3xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shadow-sm mb-4"
+              transition={{ duration: 0.18 }}
+              className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shadow-sm mb-4"
             >
-              <Megaphone className="w-8 h-8" />
+              <Megaphone className="w-7 h-7" />
             </motion.div>
-            <h2 className="text-lg font-bold text-[#141416] dark:text-slate-100">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
               Выберите или создайте канал
             </h2>
-            <p className="mt-1 text-sm text-neutral-500 dark:text-slate-400 max-w-sm">
-              Ведите собственный авторский блог как в Telegram: публикуйте посты, фото и
-              MP3-треки, закрепляйте записи и общайтесь с подписчиками.
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm">
+              Ведите собственный авторский блог: публикуйте посты, фото и MP3-треки,
+              закрепляйте записи и общайтесь с подписчиками.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <motion.button
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={() => {
                   setEditingChannel(null);
                   setFormModalOpen(true);
                 }}
-                className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer shadow-sm whitespace-nowrap"
+                className="h-10 px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs whitespace-nowrap"
               >
                 Создать канал
               </motion.button>
@@ -1075,7 +1075,7 @@ export function ChannelsPage({
                 <button
                   type="button"
                   onClick={() => setListTab('all')}
-                  className="h-10 px-4 rounded-xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-[#141416] dark:text-slate-200 text-xs font-semibold cursor-pointer hover:bg-neutral-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                  className="h-10 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
                 >
                   Все каналы
                 </button>
@@ -1085,13 +1085,13 @@ export function ChannelsPage({
         ) : (
           <>
             {/* Шапка канала */}
-            <div className="h-14 sm:h-16 px-3 sm:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-neutral-200/80 dark:border-slate-800 flex items-center justify-between gap-2.5 shrink-0 z-10">
+            <div className="h-14 sm:h-16 px-3 sm:px-6 bg-white/92 dark:bg-slate-900/92 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2.5 shrink-0 z-10">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => setActiveChannelId(null)}
                   aria-label="Назад к списку каналов"
-                  className="md:hidden w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
+                  className="md:hidden w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
@@ -1108,13 +1108,13 @@ export function ChannelsPage({
                     size="sm"
                   />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors flex items-center gap-1">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors flex items-center gap-1">
                       <span className="truncate">{activeChannel.title}</span>
                       {activeChannel.is_verified && (
                         <BadgeCheck className="w-4 h-4 text-sky-500 dark:text-blue-400 shrink-0" />
                       )}
                     </p>
-                    <p className="text-xs text-neutral-400 dark:text-slate-500 truncate tabular-nums">
+                    <p className="text-xs text-slate-400 dark:text-slate-500 truncate tabular-nums">
                       <span className="font-mono">@{activeChannel.handle}</span>
                       <span className="mx-1.5" aria-hidden="true">
                         ·
@@ -1131,7 +1131,7 @@ export function ChannelsPage({
                   onClick={() => handleShareChannel(activeChannel)}
                   title="Скопировать ссылку на канал"
                   aria-label="Поделиться ссылкой на канал"
-                  className="w-10 h-10 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
@@ -1145,7 +1145,7 @@ export function ChannelsPage({
                     }}
                     title="Настройки канала"
                     aria-label="Настройки канала"
-                    className="h-9 px-3 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-[#141416] dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Settings className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Настройки</span>
@@ -1157,8 +1157,8 @@ export function ChannelsPage({
                     onClick={() => handleToggleSubscribe(activeChannel)}
                     className={`h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                       activeChannel.is_subscribed
-                        ? 'bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#141416] dark:text-slate-200'
-                        : 'bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white'
+                        ? 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200'
+                        : 'bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white'
                     }`}
                   >
                     {subscribingId === activeChannel.id ? (
@@ -1176,7 +1176,7 @@ export function ChannelsPage({
 
             {/* Закреплённый пост */}
             {pinnedPost && (
-              <div className="px-3 sm:px-6 py-2 bg-white/95 dark:bg-slate-900/95 border-b border-neutral-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 z-10">
+              <div className="px-3 sm:px-6 py-2 bg-white/92 dark:bg-slate-900/92 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 z-10">
                 <button
                   type="button"
                   onClick={() => scrollToPost(pinnedPost.id)}
@@ -1187,7 +1187,7 @@ export function ChannelsPage({
                     <p className="text-[11px] font-bold text-[#FF5238] dark:text-blue-400 leading-tight">
                       Закреплённое сообщение
                     </p>
-                    <p className="text-xs text-neutral-600 dark:text-slate-300 truncate group-hover:text-[#141416] dark:group-hover:text-white">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 truncate group-hover:text-slate-900 dark:group-hover:text-white">
                       {pinnedPost.content ||
                         (pinnedPost.audio_url ? '🎵 Аудиозапись MP3' : '📷 Фотография')}
                     </p>
@@ -1198,7 +1198,7 @@ export function ChannelsPage({
                     type="button"
                     onClick={() => handlePinPost(activeChannel, null)}
                     aria-label="Открепить пост"
-                    className="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer shrink-0"
+                    className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1213,20 +1213,20 @@ export function ChannelsPage({
               className="flex-1 overflow-y-auto thin-scrollbar px-3 sm:px-6 py-4"
             >
               {loadingPosts ? (
-                <div className="h-full flex items-center justify-center gap-2 text-sm text-neutral-400 dark:text-slate-500">
+                <div className="h-full flex items-center justify-center gap-2 text-sm text-slate-400 dark:text-slate-500">
                   <Loader2 className="w-4 h-4 animate-spin text-[#FF5238] dark:text-blue-400" />
                   <span>Загрузка публикаций канала...</span>
                 </div>
               ) : posts.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center">
-                  <div className="max-w-sm bg-white/95 dark:bg-slate-900/95 border border-neutral-200/80 dark:border-slate-800 rounded-3xl px-6 py-6 shadow-xs space-y-2">
+                  <div className="max-w-sm mm-card px-6 py-6 bg-white/95 dark:bg-slate-900/95 space-y-2">
                     <div className="w-11 h-11 rounded-2xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center mx-auto">
                       <Megaphone className="w-5 h-5" />
                     </div>
-                    <p className="text-sm font-bold text-[#141416] dark:text-slate-100">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       В канале пока нет записей
                     </p>
-                    <p className="text-xs text-neutral-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {isOwner
                         ? 'Опубликуйте первый пост внизу — добавьте текст, фотографию или MP3.'
                         : 'Автор ещё ничего не публиковал. Подпишитесь, чтобы не пропустить новости.'}
@@ -1271,17 +1271,17 @@ export function ChannelsPage({
                       <div key={post.id} data-channel-post-id={post.id}>
                         {showDayDivider && (
                           <div className="flex justify-center my-4">
-                            <span className="px-3 py-1 rounded-full bg-white/85 dark:bg-slate-900/85 border border-neutral-200/70 dark:border-slate-800 text-[11px] font-semibold text-neutral-500 dark:text-slate-400 shadow-2xs backdrop-blur-xs">
+                            <span className="px-3.5 py-1 rounded-full bg-white/92 dark:bg-slate-900/92 border border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 shadow-2xs backdrop-blur-xs">
                               {formatDayDivider(post.created_at)}
                             </span>
                           </div>
                         )}
 
                         <motion.article
-                          initial={{ opacity: 0, y: 10 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                          className="relative bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 shadow-xs overflow-visible"
+                          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                          className="relative mm-card overflow-visible"
                         >
                           {/* Верхняя полоса поста */}
                           <div className="px-4 pt-3 pb-1.5 flex items-center justify-between gap-2">
@@ -1560,7 +1560,7 @@ export function ChannelsPage({
 
             {/* Нижняя панель: редактор для владельца или панель подписки для читателя */}
             {isOwner ? (
-              <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-neutral-200/80 dark:border-slate-800 px-3 sm:px-5 py-2.5 shrink-0">
+              <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-3 sm:px-5 py-2.5 shrink-0">
                 {(imagePreview || audioFile) && (
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {imagePreview && (
@@ -1568,20 +1568,20 @@ export function ChannelsPage({
                         <img
                           src={imagePreview}
                           alt="Предпросмотр"
-                          className="h-16 w-16 object-cover rounded-xl border border-neutral-200 dark:border-slate-700"
+                          className="h-16 w-16 object-cover rounded-xl border border-slate-200 dark:border-slate-700"
                         />
                         <button
                           type="button"
                           onClick={clearImage}
                           aria-label="Убрать фото"
-                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#141416] text-white flex items-center justify-center shadow cursor-pointer"
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center shadow cursor-pointer"
                         >
                           <X className="w-3 h-3" />
                         </button>
                       </div>
                     )}
                     {audioFile && (
-                      <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FFF2EF] dark:bg-blue-950/60 border border-[#FF5238]/20 dark:border-blue-500/30 text-xs font-medium text-[#C72B16] dark:text-blue-300">
+                      <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FFF2EF] dark:bg-blue-950/60 border border-[#FF5238]/20 dark:border-blue-500/30 text-xs font-medium text-[#D6361F] dark:text-blue-300">
                         <Music className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate max-w-[180px]">{audioFile.name}</span>
                         <button
@@ -1597,13 +1597,13 @@ export function ChannelsPage({
                   </div>
                 )}
 
-                <form onSubmit={handlePublish} className="relative flex items-center gap-1.5 sm:gap-2">
-                  <div className="relative flex items-center gap-0.5">
+                <form onSubmit={handlePublish} className="relative flex items-center gap-1 sm:gap-2">
+                  <div className="relative flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setEmojiPickerOpen((o) => !o)}
                       aria-label="Эмодзи"
-                      className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <Smile className="w-5 h-5" />
                     </button>
@@ -1621,7 +1621,7 @@ export function ChannelsPage({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       aria-label="Прикрепить фото"
-                      className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <ImageIcon className="w-5 h-5" />
                     </button>
@@ -1630,7 +1630,7 @@ export function ChannelsPage({
                       type="button"
                       onClick={() => audioInputRef.current?.click()}
                       aria-label="Прикрепить MP3"
-                      className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#FF5238] dark:hover:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <Music className="w-5 h-5" />
                     </button>
@@ -1658,14 +1658,14 @@ export function ChannelsPage({
                     onChange={(e) => setText(e.target.value)}
                     placeholder="Опубликовать пост в канале..."
                     maxLength={4000}
-                    className="flex-1 h-11 px-4 rounded-xl bg-[#F6F6F8] dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500"
+                    className="flex-1 min-w-0 h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl bg-[#F7F8FA] dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-slate-200/70 dark:border-slate-700/60 focus:border-[#FF5238] dark:focus:border-blue-500"
                   />
 
                   <button
                     type="submit"
                     disabled={sending || (!text.trim() && !imageFile && !audioFile)}
                     aria-label="Опубликовать в канале"
-                    className="h-11 px-4 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     {sending ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1676,13 +1676,13 @@ export function ChannelsPage({
                 </form>
               </div>
             ) : (
-              <div className="h-14 px-4 sm:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-neutral-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+              <div className="h-14 px-4 sm:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
                 {activeChannel.is_subscribed ? (
                   <>
                     <button
                       type="button"
                       onClick={() => setInfoChannel(activeChannel)}
-                      className="text-xs font-medium text-neutral-500 dark:text-slate-400 hover:text-[#141416] dark:hover:text-slate-200 cursor-pointer"
+                      className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 truncate cursor-pointer"
                     >
                       Вы подписаны на канал «{activeChannel.title}»
                     </button>
@@ -1690,7 +1690,7 @@ export function ChannelsPage({
                       type="button"
                       disabled={subscribingId === activeChannel.id}
                       onClick={() => handleToggleSubscribe(activeChannel)}
-                      className="h-9 px-3.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-neutral-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+                      className="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
                     >
                       Отписаться
                     </button>
@@ -1700,7 +1700,7 @@ export function ChannelsPage({
                     type="button"
                     disabled={subscribingId === activeChannel.id}
                     onClick={() => handleToggleSubscribe(activeChannel)}
-                    className="w-full h-10 rounded-xl bg-[#FF5238] hover:bg-[#EB3B22] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                    className="w-full h-10 rounded-xl bg-[#FF5238] hover:bg-[#E03521] dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {subscribingId === activeChannel.id ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
