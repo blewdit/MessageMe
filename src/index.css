@@ -53,7 +53,7 @@
   }
 }
 
-/* Кроссбраузерный тонкий скроллбар (Edge, Yandex, Chrome, Firefox, Safari) */
+/* Кроссбраузерный тонкий скроллбар */
 .thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(20, 20, 22, 0.16) transparent;
@@ -90,7 +90,7 @@
   background-color: rgba(148, 163, 184, 0.45);
 }
 
-/* Деликатный фон полотна сообщений (вдохновлённый Telegram) */
+/* Деликатный фон полотна сообщений (стандартный) */
 .chat-canvas-bg {
   background-color: #f1f2f6;
   background-image: radial-gradient(rgba(20, 20, 22, 0.055) 1px, transparent 1px);
@@ -101,4 +101,97 @@
   background-color: #070b14;
   background-image: radial-gradient(rgba(59, 130, 246, 0.09) 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+/* Донатные темы чата */
+.chat-theme-cosmos {
+  background-color: #10132a;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.28), transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.22), transparent 50%),
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+}
+
+.chat-theme-emerald {
+  background-color: #ecfdf5;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(20, 184, 166, 0.16), transparent 45%),
+    radial-gradient(rgba(5, 150, 105, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+.dark .chat-theme-emerald {
+  background-color: #041d17;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.22), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(45, 212, 191, 0.16), transparent 48%),
+    radial-gradient(rgba(52, 211, 153, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+.chat-theme-sunset {
+  background-color: #fff5f2;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(251, 113, 133, 0.2), transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(251, 146, 60, 0.2), transparent 48%),
+    radial-gradient(rgba(244, 63, 94, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+.dark .chat-theme-sunset {
+  background-color: #1f0d16;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(244, 63, 94, 0.22), transparent 46%),
+    radial-gradient(circle at 85% 75%, rgba(251, 146, 60, 0.18), transparent 48%),
+    radial-gradient(rgba(251, 113, 133, 0.1) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+.chat-theme-midnight {
+  background-color: #060913;
+  background-image:
+    radial-gradient(circle at 22% 18%, rgba(37, 99, 235, 0.24), transparent 46%),
+    radial-gradient(circle at 80% 82%, rgba(14, 165, 233, 0.18), transparent 45%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.65) 0%, rgba(7, 11, 20, 0.9) 100%);
+}
+
+/* Донатные стили интерфейса (акцентные свечения на фоне оболочки) */
+html[data-ui-theme="ui_aurora"] body {
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.08), transparent 38%),
+    radial-gradient(circle at 100% 100%, rgba(56, 189, 248, 0.08), transparent 38%);
+}
+
+html[data-ui-theme="ui_obsidian"] body {
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(139, 92, 246, 0.09), transparent 40%),
+    radial-gradient(circle at 100% 0%, rgba(236, 72, 153, 0.07), transparent 40%);
+}
+
+html[data-ui-theme="ui_rose"] body {
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(244, 63, 94, 0.09), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(251, 146, 60, 0.08), transparent 40%);
+}
+
+html[data-ui-theme="ui_cyberblue"] body {
+  background-image:
+    radial-gradient(circle at 0% 15%, rgba(37, 99, 235, 0.11), transparent 42%),
+    radial-gradient(circle at 100% 85%, rgba(6, 182, 212, 0.1), transparent 42%);
+}
+
+/* Уникальная НЕ-круглая форма для видеосообщений (скруглённый щит / сквиркл-ромб) */
+.squircle-video-note {
+  border-radius: 34% 66% 36% 64% / 64% 36% 64% 36%;
+}
+
+/* Скрытие нативного скроллбара в ленте Рилсов */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

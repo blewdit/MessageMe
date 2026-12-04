@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Music, Pause, Play } from 'lucide-react';
 import { resolveMediaUrl } from '../lib/supabase';
 import { isSafeHttpUrl } from '../utils/validators';
 import {
+  AUDIO_PLAY_EVENT,
   getMediaVolume,
   setMediaVolume,
   subscribeVolumeChange,
@@ -40,6 +41,7 @@ function pauseOtherAudioPlayers(current: HTMLAudioElement) {
 
 export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playerId = useId();
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -61,6 +63,17 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
   }, [volume]);
 
   useEffect(() => {
+    const onOtherPlay = (e: Event) => {
+      const ce = e as CustomEvent<{ sourceId?: string }>;
+      if (ce.detail?.sourceId !== playerId && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+      }
+    };
+    window.addEventListener(AUDIO_PLAY_EVENT, onOtherPlay);
+    return () => window.removeEventListener(AUDIO_PLAY_EVENT, onOtherPlay);
+  }, [playerId]);
+
+  useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -77,6 +90,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
     const onPause = () => setPlaying(false);
     const onPlay = () => {
       pauseOtherAudioPlayers(audio);
+      window.dispatchEvent(new CustomEvent(AUDIO_PLAY_EVENT, { detail: { sourceId: playerId } }));
       setPlaying(true);
     };
 
@@ -94,7 +108,7 @@ export function AudioPlayer({ src, title, inverted = false }: AudioPlayerProps) 
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
     };
-  }, [validSrc]);
+  }, [validSrc, playerId]);
 
   if (!validSrc) return null;
 

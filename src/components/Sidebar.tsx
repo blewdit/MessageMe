@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
   Bell,
+  Clapperboard,
   Gem,
   Home,
   LogOut,
@@ -20,6 +21,7 @@ import type { AppRoute, Profile } from '../types';
 import { BrandLogo } from './BrandLogo';
 import { Avatar } from './Avatar';
 import { SoundMixerButton } from './SoundMixerButton';
+import { VerifiedBadge } from './VerifiedBadge';
 
 interface SidebarProps {
   currentRoute: AppRoute;
@@ -54,11 +56,12 @@ export function Sidebar({
     badge?: number;
   }> = [
     { id: 'feed', label: 'Главная', icon: Home },
+    { id: 'reels', label: 'Рилсы', icon: Clapperboard },
     { id: 'messages', label: 'Сообщения', icon: MessageCircle, badge: unreadMessages },
     { id: 'channels', label: 'Каналы', icon: Megaphone },
     { id: 'search', label: 'Поиск', icon: Search },
     { id: 'notifications', label: 'Уведомления', icon: Bell, badge: unreadNotifications },
-    { id: 'store', label: 'Донат и PRO', icon: Gem },
+    { id: 'store', label: 'Донат и магазин', icon: Gem },
     { id: 'profile', label: 'Мой профиль', icon: User },
     { id: 'settings', label: 'Настройки', icon: Settings },
     ...(isAdmin ? [{ id: 'admin' as AppRoute, label: 'Админ-панель', icon: Shield }] : []),
@@ -216,11 +219,7 @@ export function Sidebar({
               <p className="text-sm font-semibold text-[#141416] dark:text-slate-100 truncate">
                 {profile.full_name}
               </p>
-              {profile.is_pro && (
-                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9px] font-extrabold shrink-0">
-                  PRO
-                </span>
-              )}
+              {profile.is_verified && <VerifiedBadge size="xs" />}
             </div>
             <p className="text-xs text-neutral-500 dark:text-slate-400 font-mono truncate">
               @{profile.username}

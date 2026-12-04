@@ -6,12 +6,12 @@
     <title>MessageMe — Социальная сеть и мессенджер</title>
     <meta
       name="description"
-      content="Современная социальная сеть MessageMe — лента публикаций, профили, подписки, личные сообщения и уведомления в реальном времени."
+      content="Современная социальная сеть MessageMe — лента публикаций, рилсы, каналы, голосовые и видеосообщения, звонки и чат в реальном времени."
     />
     <meta property="og:title" content="MessageMe — Социальная сеть и мессенджер" />
     <meta
       property="og:description"
-      content="Современная социальная сеть MessageMe — лента публикаций, профили, подписки, личные сообщения и уведомления в реальном времени."
+      content="Современная социальная сеть MessageMe — лента публикаций, рилсы, каналы, голосовые и видеосообщения, звонки и чат в реальном времени."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -26,11 +26,38 @@
         if (localStorage.getItem('messageme_theme') === 'dark') {
           document.documentElement.classList.add('dark');
         }
+        var uiTheme = localStorage.getItem('messageme_ui_theme');
+        if (uiTheme) {
+          document.documentElement.setAttribute('data-ui-theme', uiTheme);
+        }
       } catch (e) {}
     </script>
+    <style>
+      @keyframes mmSpin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes mmPulse {
+        0%, 100% { transform: scale(1); opacity: 0.95; }
+        50% { transform: scale(1.06); opacity: 1; }
+      }
+      @keyframes mmSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(220%); }
+      }
+    </style>
   </head>
   <body class="bg-[#F6F6F8] dark:bg-[#070B14] text-[#141416] dark:text-slate-100 antialiased selection:bg-[#FF5A4E]/15 selection:text-[#E03E2D] dark:selection:bg-blue-500/30 dark:selection:text-blue-200">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:sans-serif;">
+        <div style="position:relative;width:78px;height:78px;display:flex;align-items:center;justify-content:center;">
+          <div style="position:absolute;inset:0;border-radius:24px;border:2.5px solid rgba(255,82,56,0.35);border-top-color:#FF5238;animation:mmSpin 1.2s linear infinite;"></div>
+          <div style="width:60px;height:60px;border-radius:20px;background:linear-gradient(135deg,#FF5238,#FF7A2F);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:24px;animation:mmPulse 1.8s ease-in-out infinite;box-shadow:0 12px 28px rgba(255,82,56,0.28);">M</div>
+        </div>
+        <div style="width:140px;height:4px;border-radius:999px;background:rgba(148,163,184,0.25);overflow:hidden;">
+          <div style="width:50%;height:100%;border-radius:999px;background:linear-gradient(90deg,#FF5238,#FF7A2F);animation:mmSlide 1.2s ease-in-out infinite;"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

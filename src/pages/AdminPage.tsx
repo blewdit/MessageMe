@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileText,
   Gem,
+  Landmark,
   Loader2,
   Megaphone,
   MessageSquare,
@@ -34,6 +35,7 @@ import {
   adminDeletePost,
   adminReviewStoreOrder,
   adminSetUserRole,
+  adminSetUserVerified,
   adminUnbanUser,
   adminUpdateChannel,
   fetchAdminChannels,
@@ -43,9 +45,22 @@ import {
   fetchAdminUsers,
   type AdminStats,
 } from '../services/adminService';
-import { fetchCryptoWallets, updateCryptoWallet } from '../services/storeService';
-import type { Channel, CryptoWallet, Post, Profile, StoreOrder } from '../types';
+import {
+  fetchCryptoWallets,
+  fetchSbpBanks,
+  updateCryptoWallet,
+  updateSbpBank,
+} from '../services/storeService';
+import type {
+  Channel,
+  CryptoWallet,
+  Post,
+  Profile,
+  SbpBankConfig,
+  StoreOrder,
+} from '../types';
 import { Avatar } from '../components/Avatar';
+import { VerifiedBadge } from '../components/VerifiedBadge';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { formatSubscribersCount } from '../components/ChannelInfoModal';
 import { formatRelativeTime } from '../utils/formatters';
@@ -59,7 +74,7 @@ interface AdminPageProps {
 type AdminTab = 'users' | 'posts' | 'channels' | 'store';
 
 export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<AdminTab>('users');
@@ -74,6 +89,11 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
   const [users, setUsers] = useState<Profile[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
+  const [sbpBanks, setSbpBanks] = useState<SbpBankConfig[]>([]);
+  const [sbpDrafts, setSbpDrafts] = useState<
+    Record<string, { phone: string; recipient_name: string; is_enabled: boolean }>
+  >({});
+  const [savingBank, setSavingBank] = useState<string | null>(null);
   const [wallets, setWallets] = useState<CryptoWallet[]>([]);
   const [walletDrafts, setWalletDrafts] = useState<
     Record<string, { address: string; is_enabled: boolean }>
@@ -116,6 +136,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         nextUsers,
         nextPosts,
         nextChannels,
+        nextBanks,
         nextWallets,
         nextOrders,
       ] = await Promise.all([
@@ -123,6 +144,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         fetchAdminUsers(searchQuery),
         fetchAdminRecentPosts(user.id),
         fetchAdminChannels(searchQuery),
+        fetchSbpBanks(false),
         fetchCryptoWallets(false),
         fetchAdminStoreOrders(),
       ]);
@@ -131,8 +153,24 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
       setUsers(nextUsers);
       setPosts(nextPosts);
       setChannels(nextChannels);
+      setSbpBanks(nextBanks);
       setWallets(nextWallets);
       setOrders(nextOrders);
+
+      setSbpDrafts(() => {
+        const next: Record<
+          string,
+          { phone: string; recipient_name: string; is_enabled: boolean }
+        > = {};
+        for (const b of nextBanks) {
+          next[b.bank_id] = {
+            phone: b.phone,
+            recipient_name: b.recipient_name,
+            is_enabled: b.is_enabled,
+          };
+        }
+        return next;
+      });
 
       setWalletDrafts(() => {
         const next: Record<string, { address: string; is_enabled: boolean }> = {};
@@ -217,6 +255,31 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         'success'
       );
       setRoleTarget(null);
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleUserVerified = async (person: Profile) => {
+    if (busyId) return;
+    const nextVerified = !person.is_verified;
+    setBusyId(`verify-${person.id}`);
+    try {
+      await adminSetUserVerified(person.id, nextVerified);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === person.id ? { ...u, is_verified: nextVerified } : u))
+      );
+      if (person.id === user?.id) {
+        await refreshProfile();
+      }
+      showToast(
+        nextVerified
+          ? `Пользователь ${person.full_name} верифицирован`
+          : `Верификация снята с ${person.full_name}`,
+        'success'
+      );
     } catch (err) {
       showToast(translateError(err), 'error');
     } finally {
@@ -357,6 +420,41 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
       showToast(translateError(err), 'error');
     } finally {
       setDeletingChannel(false);
+    }
+  };
+
+  const handleSaveSbpBank = async (bank: SbpBankConfig) => {
+    const draft = sbpDrafts[bank.bank_id];
+    if (!draft || savingBank) return;
+    setSavingBank(bank.bank_id);
+    try {
+      const updated = await updateSbpBank({
+        bank_id: bank.bank_id,
+        phone: draft.phone,
+        recipient_name: draft.recipient_name,
+        is_enabled: draft.is_enabled,
+      });
+      setSbpBanks((prev) =>
+        prev.map((b) => (b.bank_id === updated.bank_id ? updated : b))
+      );
+      setSbpDrafts((prev) => ({
+        ...prev,
+        [updated.bank_id]: {
+          phone: updated.phone,
+          recipient_name: updated.recipient_name,
+          is_enabled: updated.is_enabled,
+        },
+      }));
+      showToast(
+        updated.is_enabled
+          ? `СБП ${updated.bank_name} сохранён и включён`
+          : `Реквизиты ${updated.bank_name} сохранены`,
+        'success'
+      );
+    } catch (err) {
+      showToast(translateError(err), 'error');
+    } finally {
+      setSavingBank(null);
     }
   };
 
@@ -653,9 +751,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                         >
                           {person.full_name}
                         </button>
-                        {person.is_pro && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-extrabold">
-                            PRO
+                        {person.is_verified && <VerifiedBadge size="xs" />}
+                        {person.supporter_badge && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                            Меценат
                           </span>
                         )}
                         {person.username && (
@@ -698,6 +797,20 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0 pl-12 sm:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleUserVerified(person)}
+                      disabled={busyId === `verify-${person.id}`}
+                      className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
+                        person.is_verified
+                          ? 'bg-sky-50 dark:bg-blue-500/15 text-sky-700 dark:text-blue-300 border border-sky-200 dark:border-blue-500/30'
+                          : 'border border-neutral-200 dark:border-slate-700 text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <BadgeCheck className="w-3.5 h-3.5" />
+                      <span>{person.is_verified ? 'Снять галочку' : 'Верифицировать'}</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => onOpenProfile(person.id)}
@@ -891,7 +1004,129 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
         </div>
       ) : tab === 'store' ? (
         <div className="space-y-6">
-          {/* Блок 1: Настройка своих криптокошельков */}
+          {/* Блок 1: Настройка СБП (Газпромбанк, Т-Банк, Сбербанк) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <Landmark className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100">
+                  Оплата по СБП (Газпромбанк, Т-Банк, Сбербанк)
+                </h2>
+                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                  Укажите номер телефона и имя получателя для каждого банка. Переводы пользователей по СБП будут поступать напрямую вам в рублях.
+                </p>
+              </div>
+            </div>
+
+            {sbpBanks.length === 0 ? (
+              <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
+                Таблица СБП ещё не инициализирована. Выполните SQL-миграцию{' '}
+                <span className="font-mono font-semibold">
+                  supabase/migration_v7_reels_voice_sbp_themes.sql
+                </span>{' '}
+                в Supabase SQL Editor и обновите страницу.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {sbpBanks.map((bank) => {
+                  const draft = sbpDrafts[bank.bank_id] || {
+                    phone: bank.phone,
+                    recipient_name: bank.recipient_name,
+                    is_enabled: bank.is_enabled,
+                  };
+                  const dirty =
+                    draft.phone !== bank.phone ||
+                    draft.recipient_name !== bank.recipient_name ||
+                    draft.is_enabled !== bank.is_enabled;
+                  const saving = savingBank === bank.bank_id;
+
+                  return (
+                    <div
+                      key={bank.bank_id}
+                      className="p-3.5 rounded-xl border border-neutral-200/80 dark:border-slate-800 bg-[#F9F9FB] dark:bg-slate-800/40 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-extrabold text-[#141416] dark:text-slate-100">
+                          {bank.bank_name}
+                        </p>
+                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 dark:text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={draft.is_enabled}
+                            onChange={(e) =>
+                              setSbpDrafts((prev) => ({
+                                ...prev,
+                                [bank.bank_id]: {
+                                  ...draft,
+                                  is_enabled: e.target.checked,
+                                },
+                              }))
+                            }
+                            className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                          />
+                          <span>Вкл.</span>
+                        </label>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={draft.phone}
+                        onChange={(e) =>
+                          setSbpDrafts((prev) => ({
+                            ...prev,
+                            [bank.bank_id]: {
+                              ...draft,
+                              phone: e.target.value,
+                              is_enabled:
+                                e.target.value.trim().length > 0
+                                  ? draft.is_enabled || !bank.phone
+                                  : false,
+                            },
+                          }))
+                        }
+                        placeholder="Телефон СБП (+7 999 ...)"
+                        className="w-full h-9 px-3 rounded-lg bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 text-xs font-mono text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-emerald-500"
+                      />
+
+                      <input
+                        type="text"
+                        value={draft.recipient_name}
+                        onChange={(e) =>
+                          setSbpDrafts((prev) => ({
+                            ...prev,
+                            [bank.bank_id]: {
+                              ...draft,
+                              recipient_name: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Имя получателя (напр. Иван И.)"
+                        className="w-full h-9 px-3 rounded-lg bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-700 text-xs text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 focus:outline-none focus:border-emerald-500"
+                      />
+
+                      <button
+                        type="button"
+                        disabled={saving || !dirty}
+                        onClick={() => handleSaveSbpBank(bank)}
+                        className="w-full h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
+                      >
+                        {saving ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Save className="w-3.5 h-3.5" />
+                        )}
+                        <span>Сохранить {bank.bank_name}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Блок 2: Настройка своих криптокошельков */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#FFF2EF] dark:bg-blue-500/15 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -899,11 +1134,10 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
               </div>
               <div>
                 <h2 className="text-base font-extrabold text-[#141416] dark:text-slate-100">
-                  Ваши криптокошельки для приёма донатов и покупок
+                  Криптокошельки (альтернативный способ оплаты)
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  Укажите адреса ваших кошельков и включите нужные сети. Все переводы
-                  пользователей идут напрямую на ваш адрес без комиссий посредников.
+                  При желании включите криптовалютные сети в дополнение к СБП.
                 </p>
               </div>
             </div>
@@ -912,7 +1146,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
                 Таблица криптокошельков ещё не инициализирована. Выполните SQL-миграцию{' '}
                 <span className="font-mono font-semibold">
-                  supabase/migration_v6_calls_store_admin.sql
+                  supabase/migration_v7_reels_voice_sbp_themes.sql
                 </span>{' '}
                 в Supabase SQL Editor и обновите страницу.
               </div>
@@ -1003,7 +1237,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
             )}
           </div>
 
-          {/* Блок 2: Проверка крипто-платежей */}
+          {/* Блок 3: Проверка платежей (СБП и Крипто) */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-neutral-200/80 dark:border-slate-800 overflow-hidden">
             <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-2">
               <div>
@@ -1011,7 +1245,7 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                   Заявки на подтверждение оплаты
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-slate-400">
-                  Проверьте поступление средств на ваш кошелёк по TX Hash и подтвердите — PRO и рамка активируются автоматически
+                  Проверьте поступление средств по СБП или TX Hash и подтвердите — оформление, стикеры или верификация выдадутся автоматически
                 </p>
               </div>
               <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 tabular-nums">
@@ -1060,8 +1294,9 @@ export function AdminPage({ onOpenProfile, onOpenChannel }: AdminPageProps) {
                             <p className="text-xs text-neutral-600 dark:text-slate-300 mt-0.5">
                               <strong>{order.item_title}</strong> —{' '}
                               <span className="font-mono font-semibold text-[#141416] dark:text-white">
-                                ${order.amount_usd.toFixed(2)} ({order.crypto_amount}{' '}
-                                {order.network})
+                                {order.amount_rub
+                                  ? `${Math.round(order.amount_rub)} ₽ (${order.network})`
+                                  : `$${order.amount_usd.toFixed(2)} (${order.crypto_amount} ${order.network})`}
                               </span>
                             </p>
                           </div>

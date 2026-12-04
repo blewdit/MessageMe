@@ -1,5 +1,6 @@
 export type AppRoute =
   | 'feed'
+  | 'reels'
   | 'messages'
   | 'channels'
   | 'search'
@@ -14,6 +15,9 @@ export type FeedSort = 'newest' | 'oldest';
 export type UserRole = 'user' | 'admin';
 
 export type AvatarFrameId = 'gold' | 'neon' | 'emerald' | 'fire';
+export type ChatThemeId = 'chat_cosmos' | 'chat_emerald' | 'chat_sunset' | 'chat_midnight';
+export type UiThemeId = 'ui_aurora' | 'ui_obsidian' | 'ui_rose' | 'ui_cyberblue';
+export type StickerPackId = 'stickers_cats' | 'stickers_memes' | 'stickers_neon';
 
 export interface Profile {
   id: string;
@@ -35,7 +39,10 @@ export interface Profile {
   show_last_seen?: boolean;
   is_pro?: boolean;
   pro_until?: string | null;
+  is_verified?: boolean;
   active_frame?: AvatarFrameId | null;
+  chat_theme?: ChatThemeId | null;
+  ui_theme?: UiThemeId | null;
   supporter_badge?: boolean;
   created_at: string;
   updated_at: string;
@@ -59,6 +66,11 @@ export interface ProfileStats {
   isFollowing: boolean;
 }
 
+export type AuthorSummary = Pick<
+  Profile,
+  'id' | 'username' | 'full_name' | 'avatar_url' | 'is_verified' | 'active_frame'
+>;
+
 export interface EmbeddedPost {
   id: string;
   author_id: string;
@@ -67,7 +79,9 @@ export interface EmbeddedPost {
   audio_url: string | null;
   audio_title: string | null;
   created_at: string;
-  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
 }
 
 export interface Post {
@@ -81,7 +95,10 @@ export interface Post {
   repost_of: EmbeddedPost | null;
   created_at: string;
   updated_at: string;
-  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+    active_frame?: AvatarFrameId | null;
+  };
   likes_count: number;
   comments_count: number;
   reposts_count: number;
@@ -94,7 +111,9 @@ export interface Comment {
   author_id: string;
   content: string;
   created_at: string;
-  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
 }
 
 export interface FollowUser {
@@ -103,6 +122,7 @@ export interface FollowUser {
   full_name: string;
   bio: string;
   avatar_url: string | null;
+  is_verified?: boolean;
   is_following: boolean;
 }
 
@@ -115,18 +135,31 @@ export interface ConversationPreview {
     content: string;
     image_url: string | null;
     audio_url: string | null;
+    voice_url?: string | null;
+    video_note_url?: string | null;
+    sticker_id?: string | null;
     sender_id: string;
     created_at: string;
   } | null;
   other_user: Pick<
     Profile,
-    'id' | 'username' | 'full_name' | 'avatar_url' | 'last_seen_at' | 'show_last_seen'
+    | 'id'
+    | 'username'
+    | 'full_name'
+    | 'avatar_url'
+    | 'last_seen_at'
+    | 'show_last_seen'
+    | 'is_verified'
+    | 'active_frame'
   >;
   last_message: {
     id: string;
     content: string;
     image_url: string | null;
     audio_url: string | null;
+    voice_url?: string | null;
+    video_note_url?: string | null;
+    sticker_id?: string | null;
     sender_id: string;
     created_at: string;
   } | null;
@@ -151,6 +184,11 @@ export interface Message {
   image_url: string | null;
   audio_url: string | null;
   audio_title: string | null;
+  voice_url?: string | null;
+  voice_duration?: number | null;
+  video_note_url?: string | null;
+  video_note_duration?: number | null;
+  sticker_id?: string | null;
   created_at: string;
   reactions?: MessageReaction[];
 }
@@ -167,7 +205,9 @@ export interface AppNotification {
   conversation_id: string | null;
   is_read: boolean;
   created_at: string;
-  actor: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  actor: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
 }
 
 export interface LiveVisualNotification {
@@ -196,7 +236,9 @@ export interface Channel {
   pinned_post_id: string | null;
   created_at: string;
   updated_at: string;
-  owner: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  owner: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
   subscribers_count: number;
   is_subscribed: boolean;
   last_post: {
@@ -237,7 +279,9 @@ export interface ChannelPostComment {
   author_id: string;
   content: string;
   created_at: string;
-  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
 }
 
 export type CallStatus = 'ringing' | 'active' | 'ended' | 'declined' | 'missed';
@@ -268,16 +312,40 @@ export interface CryptoWallet {
   updated_at: string;
 }
 
+export type SbpBankId = 'gazprom' | 'tbank' | 'sber';
+
+export interface SbpBankConfig {
+  bank_id: SbpBankId;
+  bank_name: string;
+  phone: string;
+  recipient_name: string;
+  is_enabled: boolean;
+  updated_at: string;
+}
+
 export type StoreOrderStatus = 'awaiting_payment' | 'pending_review' | 'approved' | 'rejected';
+
+export type StoreCategory =
+  | 'verification'
+  | 'chat_theme'
+  | 'ui_theme'
+  | 'stickers'
+  | 'frame'
+  | 'donate';
 
 export interface StoreItem {
   id: string;
   title: string;
   subtitle: string;
-  category: 'pro' | 'frame' | 'donate';
+  category: StoreCategory;
+  priceRub: number;
   priceUsd: number;
   badgeText?: string;
   framePreview?: AvatarFrameId;
+  chatThemeId?: ChatThemeId;
+  uiThemeId?: UiThemeId;
+  stickerPackId?: StickerPackId;
+  previewGradient?: string;
   features: string[];
 }
 
@@ -287,9 +355,12 @@ export interface StoreOrder {
   user_id: string;
   item_id: string;
   item_title: string;
+  payment_method?: 'sbp' | 'crypto';
+  bank_name?: string | null;
   network: CryptoNetworkId | string;
   wallet_address: string;
   amount_usd: number;
+  amount_rub?: number | null;
   crypto_amount: string;
   tx_hash: string | null;
   note: string;
@@ -299,7 +370,9 @@ export interface StoreOrder {
   reviewed_at: string | null;
   created_at: string;
   updated_at: string;
-  buyer?: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
+  buyer?: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
 }
 
 export interface UserPerk {
@@ -311,3 +384,31 @@ export interface UserPerk {
   created_at: string;
 }
 
+export interface Reel {
+  id: string;
+  author_id: string;
+  video_url: string;
+  caption: string;
+  music_title: string;
+  views_count: number;
+  created_at: string;
+  updated_at: string;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+    active_frame?: AvatarFrameId | null;
+  };
+  likes_count: number;
+  comments_count: number;
+  liked_by_me: boolean;
+}
+
+export interface ReelComment {
+  id: string;
+  reel_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  author: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'> & {
+    is_verified?: boolean;
+  };
+}

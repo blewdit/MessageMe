@@ -8,6 +8,7 @@ import { getOrCreateDirectConversation } from '../services/chatService';
 import type { FollowUser, Post } from '../types';
 import { Avatar } from '../components/Avatar';
 import { PostCard } from '../components/PostCard';
+import { VerifiedBadge } from '../components/VerifiedBadge';
 import { translateError } from '../utils/errors';
 
 interface SearchPageProps {
@@ -232,10 +233,11 @@ export function SearchPage({
                           size="md"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <p className="text-sm font-bold text-[#141416] dark:text-slate-100 truncate">
                               {person.full_name}
                             </p>
+                            {person.is_verified && <VerifiedBadge size="xs" />}
                             {person.username && (
                               <span className="text-xs font-mono text-neutral-400 dark:text-slate-500 truncate">
                                 @{person.username}

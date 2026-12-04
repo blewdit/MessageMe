@@ -20,6 +20,7 @@ import type { Post } from '../types';
 import { Avatar } from './Avatar';
 import { AudioPlayer } from './AudioPlayer';
 import { ConfirmModal } from './ConfirmModal';
+import { VerifiedBadge } from './VerifiedBadge';
 import { formatFullDateTime, formatRelativeTime } from '../utils/formatters';
 import { translateError } from '../utils/errors';
 import { isSafeHttpUrl } from '../utils/validators';
@@ -215,6 +216,7 @@ export function PostCard({
                 src={post.author.avatar_url}
                 name={post.author.full_name}
                 username={post.author.username}
+                frame={post.author.active_frame}
                 size="md"
               />
             </button>
@@ -227,6 +229,7 @@ export function PostCard({
                 >
                   {post.author.full_name}
                 </button>
+                {post.author.is_verified && <VerifiedBadge size="xs" />}
                 {post.author.username && (
                   <span className="text-xs font-mono text-neutral-500 dark:text-slate-400 truncate">
                     @{post.author.username}

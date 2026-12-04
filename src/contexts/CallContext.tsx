@@ -49,7 +49,7 @@ type CallPhase = 'idle' | 'outgoing' | 'incoming' | 'connecting' | 'active';
 
 export type CallPeerInfo = Pick<
   Profile,
-  'id' | 'username' | 'full_name' | 'avatar_url' | 'active_frame' | 'is_pro'
+  'id' | 'username' | 'full_name' | 'avatar_url' | 'active_frame' | 'is_verified'
 >;
 
 interface CallContextValue {
@@ -113,6 +113,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const myRoleRef = useRef<'caller' | 'callee' | null>(null);
   const ringTimeoutRef = useRef<number | null>(null);
   const handledTerminalIdsRef = useRef<Set<string>>(new Set());
+  const pendingLocalCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+  const callPersistedRef = useRef<boolean>(false);
 
   const cleanupMediaAndPc = useCallback(() => {
     stopCallTones();
@@ -149,6 +151,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
     appliedRemoteAnswerRef.current = false;
     appliedCandidatesCountRef.current = 0;
+    pendingLocalCandidatesRef.current = [];
+    callPersistedRef.current = false;
     myRoleRef.current = null;
   }, []);
 
@@ -204,7 +208,12 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
       pc.onicecandidate = (event) => {
         if (event.candidate) {
-          void appendCallCandidate(callId, role, event.candidate.toJSON());
+          const candidateJson = event.candidate.toJSON();
+          if (callPersistedRef.current) {
+            void appendCallCandidate(callId, role, candidateJson);
+          } else {
+            pendingLocalCandidatesRef.current.push(candidateJson);
+          }
         }
       };
 
@@ -314,7 +323,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       if (
         myRoleRef.current === 'caller' &&
         updated.answer &&
-        !appliedRemoteAnswerRef.current
+        !appliedRemoteAnswerRef.current &&
+        pc.signalingState === 'have-local-offer'
       ) {
         try {
           appliedRemoteAnswerRef.current = true;
@@ -323,13 +333,18 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
             window.clearTimeout(ringTimeoutRef.current);
             ringTimeoutRef.current = null;
           }
-          await pc.setRemoteDescription(new RTCSessionDescription(updated.answer));
+          await pc.setRemoteDescription(
+            new RTCSessionDescription({
+              type: updated.answer.type,
+              sdp: updated.answer.sdp,
+            })
+          );
           setCallPhase('connecting');
           await applyIncomingCandidates(pc, updated.callee_candidates || []);
           playCallConnectedSound();
           setCallPhase('active');
         } catch {
-          // ignore race
+          appliedRemoteAnswerRef.current = false;
         }
       } else {
         const remoteCandidates =
@@ -488,20 +503,34 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         setCallPhase('outgoing');
         setIsMuted(false);
 
-        const tempPc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-        localStream.getTracks().forEach((t) => tempPc.addTrack(t, localStream));
-        const offer = await tempPc.createOffer({ offerToReceiveAudio: true });
-        tempPc.close();
+        const callId = crypto.randomUUID();
+        callPersistedRef.current = false;
+        pendingLocalCandidatesRef.current = [];
+
+        const pc = createPeerConnection(callId, 'caller', localStream);
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+
+        const serializedOffer: RTCSessionDescriptionInit = {
+          type: offer.type,
+          sdp: offer.sdp,
+        };
 
         const created = await createCallSession({
+          id: callId,
           callerId: userId,
           calleeId: peer.id,
-          offer,
+          offer: serializedOffer,
         });
 
         setSession(created);
-        const pc = createPeerConnection(created.id, 'caller', localStream);
-        await pc.setLocalDescription(offer);
+        callPersistedRef.current = true;
+
+        const queuedCandidates = [...pendingLocalCandidatesRef.current];
+        pendingLocalCandidatesRef.current = [];
+        for (const candidate of queuedCandidates) {
+          await appendCallCandidate(created.id, 'caller', candidate);
+        }
 
         startDialTone();
 
@@ -558,15 +587,27 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       pauseAllHtmlAudio();
       localStreamRef.current = localStream;
       myRoleRef.current = 'callee';
+      callPersistedRef.current = true;
+      pendingLocalCandidatesRef.current = [];
 
       const pc = createPeerConnection(current.id, 'callee', localStream);
-      await pc.setRemoteDescription(new RTCSessionDescription(current.offer));
+      await pc.setRemoteDescription(
+        new RTCSessionDescription({
+          type: current.offer.type,
+          sdp: current.offer.sdp,
+        })
+      );
       await applyIncomingCandidates(pc, current.caller_candidates || []);
 
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
 
-      const updated = await answerCallSession(current.id, answer);
+      const serializedAnswer: RTCSessionDescriptionInit = {
+        type: answer.type,
+        sdp: answer.sdp,
+      };
+
+      const updated = await answerCallSession(current.id, serializedAnswer);
       setSession(updated);
       playCallConnectedSound();
       setCallPhase('active');

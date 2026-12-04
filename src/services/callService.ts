@@ -67,6 +67,7 @@ export async function fetchMutualFriends(userId: string): Promise<Profile[]> {
 }
 
 export async function createCallSession(params: {
+  id?: string;
   callerId: string;
   calleeId: string;
   offer: RTCSessionDescriptionInit;
@@ -80,23 +81,28 @@ export async function createCallSession(params: {
     .eq('caller_id', params.callerId)
     .in('status', ['ringing', 'active']);
 
+  const insertPayload: Record<string, unknown> = {
+    caller_id: params.callerId,
+    callee_id: params.calleeId,
+    status: 'ringing',
+    offer: params.offer,
+    caller_candidates: [],
+    callee_candidates: [],
+  };
+  if (params.id) {
+    insertPayload.id = params.id;
+  }
+
   const { data, error } = await supabase
     .from('call_sessions')
-    .insert({
-      caller_id: params.callerId,
-      callee_id: params.calleeId,
-      status: 'ringing',
-      offer: params.offer,
-      caller_candidates: [],
-      callee_candidates: [],
-    })
+    .insert(insertPayload)
     .select('*')
     .single();
 
   if (error) {
     if (isCallSchemaMissingError(error)) {
       throw new Error(
-        'Таблица звонков ещё не создана. Выполните SQL-скрипт supabase/migration_v6_calls_store_admin.sql в Supabase.'
+        'Таблица звонков ещё не создана. Выполните SQL-скрипт supabase/migration_v7_reels_voice_sbp_themes.sql в Supabase.'
       );
     }
     throw error;

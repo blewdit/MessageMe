@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
-  Crown,
   FileText,
   HeartHandshake,
   Loader2,
@@ -28,6 +27,7 @@ import { PostComposer } from '../components/PostComposer';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { FollowListModal } from '../components/FollowListModal';
 import { PostSkeleton, ProfileSkeleton } from '../components/Skeletons';
+import { VerifiedBadge } from '../components/VerifiedBadge';
 import { formatJoinedDate, formatPresenceStatus } from '../utils/formatters';
 import { translateError } from '../utils/errors';
 import { isSafeHttpUrl } from '../utils/validators';
@@ -357,13 +357,7 @@ export function ProfilePage({
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#141416] dark:text-slate-100">
                 {profile.full_name}
               </h1>
-              {profile.is_pro &&
-                (!profile.pro_until || new Date(profile.pro_until).getTime() > Date.now()) && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-extrabold shadow-xs">
-                    <Crown className="w-3 h-3" />
-                    PRO
-                  </span>
-                )}
+              {profile.is_verified && <VerifiedBadge size="md" />}
               {profile.supporter_badge && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/25 text-[11px] font-bold">
                   <HeartHandshake className="w-3 h-3" />

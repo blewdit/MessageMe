@@ -17,18 +17,29 @@ export interface RawPostRow {
         username: string | null;
         full_name: string;
         avatar_url: string | null;
+        is_verified?: boolean;
+        active_frame?: Post['author']['active_frame'];
       }
     | Array<{
         id: string;
         username: string | null;
         full_name: string;
         avatar_url: string | null;
+        is_verified?: boolean;
+        active_frame?: Post['author']['active_frame'];
       }>;
   likes: Array<{ count: number }>;
   comments: Array<{ count: number }>;
 }
 
 const POST_SELECT = `
+  id, author_id, content, image_url, audio_url, audio_title, repost_of_id, created_at, updated_at,
+  author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url, is_verified, active_frame),
+  likes(count),
+  comments(count)
+`;
+
+const POST_SELECT_LEGACY = `
   id, author_id, content, image_url, audio_url, audio_title, repost_of_id, created_at, updated_at,
   author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
   likes(count),
@@ -173,7 +184,20 @@ export async function fetchFeedPosts(params: {
     query = query.in('author_id', allowedAuthorIds);
   }
 
-  const { data, error } = await query;
+  let { data, error } = await query;
+  if (error && (error.code === '42703' || error.message?.includes('is_verified'))) {
+    let legacyQuery = supabase
+      .from('posts')
+      .select(POST_SELECT_LEGACY)
+      .order('created_at', { ascending: sort === 'oldest' })
+      .range(from, to);
+    if (allowedAuthorIds) {
+      legacyQuery = legacyQuery.in('author_id', allowedAuthorIds);
+    }
+    const retry = await legacyQuery;
+    data = retry.data as typeof data;
+    error = retry.error;
+  }
   if (error) throw error;
 
   const rawRows = (data || []) as unknown as RawPostRow[];
@@ -189,11 +213,21 @@ export async function fetchPostById(
   currentUserId: string
 ): Promise<Post | null> {
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('posts')
     .select(POST_SELECT)
     .eq('id', postId)
     .maybeSingle();
+
+  if (error && (error.code === '42703' || error.message?.includes('is_verified'))) {
+    const retry = await supabase
+      .from('posts')
+      .select(POST_SELECT_LEGACY)
+      .eq('id', postId)
+      .maybeSingle();
+    data = retry.data as typeof data;
+    error = retry.error;
+  }
 
   if (error) throw error;
   if (!data) return null;
@@ -223,7 +257,7 @@ export async function createPost(params: {
   }
 
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('posts')
     .insert({
       author_id: params.authorId,
@@ -235,6 +269,20 @@ export async function createPost(params: {
     })
     .select(POST_SELECT)
     .single();
+
+  if (error && (error.code === '42703' || error.message?.includes('is_verified'))) {
+    const retry = await supabase
+      .from('posts')
+      .select(POST_SELECT_LEGACY)
+      .eq('author_id', params.authorId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+    if (!retry.error) {
+      data = retry.data as typeof data;
+      error = null;
+    }
+  }
 
   if (error) throw error;
   const hydrated = await hydratePosts([data as unknown as RawPostRow], params.authorId);

@@ -2,6 +2,9 @@ const SOUND_STORAGE_KEY = 'messageme_sound_enabled';
 const SOUND_VOLUME_KEY = 'messageme_sound_volume';
 const MEDIA_VOLUME_KEY = 'messageme_media_volume';
 
+export const AUDIO_PLAY_EVENT = 'messageme:audio-play';
+export const VOLUME_CHANGE_EVENT = 'messageme:volume-change';
+
 let audioCtx: AudioContext | null = null;
 const volumeListeners = new Set<() => void>();
 const wavCache = new Map<string, string>();
@@ -14,6 +17,9 @@ function notifyVolumeListeners() {
       // ignore
     }
   });
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(VOLUME_CHANGE_EVENT));
+  }
 }
 
 export function subscribeVolumeChange(cb: () => void): () => void {

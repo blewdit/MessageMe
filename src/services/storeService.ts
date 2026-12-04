@@ -1,75 +1,205 @@
 import { requireSupabase } from '../lib/supabase';
 import type {
   AvatarFrameId,
+  ChatThemeId,
   CryptoNetworkId,
   CryptoWallet,
+  SbpBankConfig,
+  SbpBankId,
   StoreItem,
   StoreOrder,
+  UiThemeId,
   UserPerk,
 } from '../types';
 
 export const STORE_ITEMS: StoreItem[] = [
   {
-    id: 'pro_30d',
-    title: 'MessageMe PRO · 30 дней',
-    subtitle: 'Премиальный значок и все рамки аватара на месяц',
-    category: 'pro',
+    id: 'verify_account',
+    title: 'Верификация профиля',
+    subtitle: 'Официальная синяя галочка подтверждения рядом с вашим именем',
+    category: 'verification',
+    priceRub: 299,
     priceUsd: 3.99,
-    badgeText: 'Популярное',
+    badgeText: 'Хит',
+    previewGradient: 'from-sky-500 via-blue-500 to-indigo-600',
     features: [
-      'Золотой значок PRO рядом с именем везде в приложении',
-      'Доступ ко всем 4 светящимся рамкам аватара',
-      'Значок «Меценат» в профиле',
+      'Синяя галочка в профиле, ленте, чатах и рилсах',
+      'Повышенное доверие и выделение в поиске',
+      'Активируется навсегда после проверки перевода',
+    ],
+  },
+  // Донатное оформление чата
+  {
+    id: 'chat_cosmos',
+    title: 'Тема чата «Звёздный космос»',
+    subtitle: 'Глубокое космическое полотно со звёздной пылью и фиолетовым сиянием',
+    category: 'chat_theme',
+    priceRub: 199,
+    priceUsd: 2.49,
+    badgeText: 'Новинка',
+    chatThemeId: 'chat_cosmos',
+    previewGradient: 'from-[#10132a] via-violet-800 to-sky-700',
+    features: [
+      'Уникальный фон для всех ваших переписок',
+      'Светящиеся акценты сообщений',
     ],
   },
   {
-    id: 'pro_forever',
-    title: 'MessageMe PRO · Навсегда',
-    subtitle: 'Вечный статус PRO без ежемесячных списаний',
-    category: 'pro',
-    priceUsd: 14.99,
-    badgeText: 'Выгодно',
-    features: [
-      'Бессрочный статус MessageMe PRO',
-      'Все текущие и будущие рамки аватара',
-      'Пожизненный значок «Меценат» и приоритетная поддержка',
-    ],
+    id: 'chat_emerald',
+    title: 'Тема чата «Изумрудный бриз»',
+    subtitle: 'Спокойный изумрудно-бирюзовый градиент для комфортной переписки',
+    category: 'chat_theme',
+    priceRub: 199,
+    priceUsd: 2.49,
+    chatThemeId: 'chat_emerald',
+    previewGradient: 'from-emerald-600 via-teal-500 to-cyan-500',
+    features: ['Адаптирована под светлую и тёмную тему', 'Остаётся навсегда'],
   },
+  {
+    id: 'chat_sunset',
+    title: 'Тема чата «Закатный неон»',
+    subtitle: 'Тёплое кораллово-розовое свечение в духе вечернего города',
+    category: 'chat_theme',
+    priceRub: 199,
+    priceUsd: 2.49,
+    chatThemeId: 'chat_sunset',
+    previewGradient: 'from-rose-500 via-[#FF5238] to-amber-500',
+    features: ['Плавная палитра без усталости глаз', 'Остаётся навсегда'],
+  },
+  {
+    id: 'chat_midnight',
+    title: 'Тема чата «Полночный сапфир»',
+    subtitle: 'Строгий глубокий сапфировый стиль с мягкой подсветкой',
+    category: 'chat_theme',
+    priceRub: 199,
+    priceUsd: 2.49,
+    chatThemeId: 'chat_midnight',
+    previewGradient: 'from-slate-950 via-blue-900 to-sky-700',
+    features: ['Максимальный контраст текста', 'Остаётся навсегда'],
+  },
+  // Донатный интерфейс
+  {
+    id: 'ui_aurora',
+    title: 'Интерфейс «Северное сияние»',
+    subtitle: 'Изумрудно-бирюзовая аура вокруг всех разделов приложения',
+    category: 'ui_theme',
+    priceRub: 249,
+    priceUsd: 2.99,
+    badgeText: 'Топ',
+    uiThemeId: 'ui_aurora',
+    previewGradient: 'from-emerald-500 via-teal-400 to-sky-500',
+    features: ['Преображает общий фон ленты и меню', 'Переключение в 1 клик'],
+  },
+  {
+    id: 'ui_obsidian',
+    title: 'Интерфейс «Аметистовое стекло»',
+    subtitle: 'Неоновое фиолетово-розовое свечение оболочки MessageMe',
+    category: 'ui_theme',
+    priceRub: 249,
+    priceUsd: 2.99,
+    uiThemeId: 'ui_obsidian',
+    previewGradient: 'from-violet-600 via-purple-500 to-pink-500',
+    features: ['Премиальный градиентный акцент', 'Переключение в 1 клик'],
+  },
+  {
+    id: 'ui_rose',
+    title: 'Интерфейс «Коралловый рассвет»',
+    subtitle: 'Фирменное тёплое сияние заката по всему интерфейсу',
+    category: 'ui_theme',
+    priceRub: 249,
+    priceUsd: 2.99,
+    uiThemeId: 'ui_rose',
+    previewGradient: 'from-rose-500 via-orange-500 to-amber-400',
+    features: ['Гармонирует со светлой и тёмной темой', 'Остаётся навсегда'],
+  },
+  {
+    id: 'ui_cyberblue',
+    title: 'Интерфейс «Кибер-синий»',
+    subtitle: 'Насыщенная сине-голубая подсветка в стиле ночного мегаполиса',
+    category: 'ui_theme',
+    priceRub: 249,
+    priceUsd: 2.99,
+    uiThemeId: 'ui_cyberblue',
+    previewGradient: 'from-blue-600 via-cyan-500 to-indigo-600',
+    features: ['Идеально для тёмно-синего режима', 'Остаётся навсегда'],
+  },
+  // Донатные стикерпаки
+  {
+    id: 'stickers_cats',
+    title: 'Стикерпак «Космические котики»',
+    subtitle: '8 выразительных авторских стикеров с котиками для чата',
+    category: 'stickers',
+    priceRub: 149,
+    priceUsd: 1.99,
+    badgeText: '8 стикеров',
+    stickerPackId: 'stickers_cats',
+    previewGradient: 'from-amber-400 via-orange-500 to-rose-500',
+    features: ['Отправка в любом личном чате', 'Высокое векторное качество'],
+  },
+  {
+    id: 'stickers_memes',
+    title: 'Стикерпак «Мем-реакции»',
+    subtitle: '8 ярких стикеров-реакций для любого случая в переписке',
+    category: 'stickers',
+    priceRub: 149,
+    priceUsd: 1.99,
+    badgeText: '8 стикеров',
+    stickerPackId: 'stickers_memes',
+    previewGradient: 'from-pink-500 via-fuchsia-500 to-indigo-500',
+    features: ['Мгновенная вставка из панели стикеров', 'Остаются навсегда'],
+  },
+  {
+    id: 'stickers_neon',
+    title: 'Стикерпак «Неоновый вайб»',
+    subtitle: '8 стильных неоновых стикеров для ночных переписок',
+    category: 'stickers',
+    priceRub: 149,
+    priceUsd: 1.99,
+    badgeText: '8 стикеров',
+    stickerPackId: 'stickers_neon',
+    previewGradient: 'from-cyan-500 via-blue-600 to-purple-600',
+    features: ['Анимированное появление в чате', 'Остаются навсегда'],
+  },
+  // Рамки аватара
   {
     id: 'frame_gold',
     title: 'Рамка «Золотое сияние»',
     subtitle: 'Роскошная золотая подсветка вокруг вашего аватара',
     category: 'frame',
+    priceRub: 149,
     priceUsd: 1.99,
     framePreview: 'gold',
-    features: ['Видна в профиле, чатах и звонках', 'Остаётся навсегда'],
+    features: ['Видна в профиле, чатах, рилсах и звонках', 'Остаётся навсегда'],
   },
   {
     id: 'frame_neon',
     title: 'Рамка «Кибер-неон»',
     subtitle: 'Яркое голубое неоновое кольцо в стиле Dark Blue',
     category: 'frame',
+    priceRub: 149,
     priceUsd: 1.99,
     framePreview: 'neon',
-    features: ['Видна в профиле, чатах и звонках', 'Остаётся навсегда'],
+    features: ['Видна в профиле, чатах, рилсах и звонках', 'Остаётся навсегда'],
   },
   {
     id: 'frame_emerald',
     title: 'Рамка «Изумруд»',
     subtitle: 'Свежее изумрудное свечение вокруг фото профиля',
     category: 'frame',
+    priceRub: 149,
     priceUsd: 1.99,
     framePreview: 'emerald',
-    features: ['Видна в профиле, чатах и звонках', 'Остаётся навсегда'],
+    features: ['Видна в профиле, чатах, рилсах и звонках', 'Остаётся навсегда'],
   },
   {
     id: 'frame_fire',
     title: 'Рамка «Феникс»',
     subtitle: 'Фирменный коралловый огонь MessageMe',
     category: 'frame',
+    priceRub: 149,
     priceUsd: 1.99,
     framePreview: 'fire',
-    features: ['Видна в профиле, чатах и звонках', 'Остаётся навсегда'],
+    features: ['Видна в профиле, чатах, рилсах и звонках', 'Остаётся навсегда'],
   },
 ];
 
@@ -154,13 +284,55 @@ export function isStoreSchemaMissingError(error: unknown): boolean {
   return (
     code === '42P01' ||
     code === 'PGRST205' ||
+    code === '42703' ||
     ((message.includes('crypto_wallets') ||
+      message.includes('sbp_banks') ||
       message.includes('store_orders') ||
       message.includes('user_perks')) &&
       (message.includes('does not exist') ||
         message.includes('could not find the table') ||
         message.includes('schema cache')))
   );
+}
+
+export async function fetchSbpBanks(onlyEnabled = true): Promise<SbpBankConfig[]> {
+  const supabase = requireSupabase();
+  let query = supabase.from('sbp_banks').select('*').order('bank_id', { ascending: true });
+  if (onlyEnabled) {
+    query = query.eq('is_enabled', true);
+  }
+  const { data, error } = await query;
+  if (error) {
+    if (isStoreSchemaMissingError(error)) return [];
+    throw error;
+  }
+  return ((data || []) as SbpBankConfig[]).filter((b) =>
+    onlyEnabled ? Boolean(b.phone.trim()) && b.is_enabled : true
+  );
+}
+
+export async function updateSbpBank(params: {
+  bank_id: SbpBankId;
+  phone: string;
+  recipient_name: string;
+  is_enabled: boolean;
+}): Promise<SbpBankConfig> {
+  const supabase = requireSupabase();
+  const cleanPhone = params.phone.trim();
+  const cleanRecipient = params.recipient_name.trim();
+  const { data, error } = await supabase
+    .from('sbp_banks')
+    .update({
+      phone: cleanPhone,
+      recipient_name: cleanRecipient,
+      is_enabled: Boolean(cleanPhone) && params.is_enabled,
+    })
+    .eq('bank_id', params.bank_id)
+    .select('*')
+    .single();
+
+  if (error) throw error;
+  return data as SbpBankConfig;
 }
 
 export async function fetchCryptoWallets(onlyEnabled = true): Promise<CryptoWallet[]> {
@@ -230,12 +402,63 @@ export async function fetchMyPerks(userId: string): Promise<UserPerk[]> {
   return (data || []) as UserPerk[];
 }
 
+export async function createSbpStoreOrder(params: {
+  userId: string;
+  itemId: string;
+  itemTitle: string;
+  bank: SbpBankConfig;
+  amountRub: number;
+  note?: string;
+}): Promise<StoreOrder> {
+  if (!params.bank.phone.trim()) {
+    throw new Error('Для выбранного банка СБП ещё не указан номер телефона');
+  }
+  if (!Number.isFinite(params.amountRub) || params.amountRub < 50 || params.amountRub > 500000) {
+    throw new Error('Укажите корректную сумму от 50 ₽ до 500 000 ₽');
+  }
+
+  const supabase = requireSupabase();
+  const orderCode = `MM-${Math.floor(100000 + Math.random() * 900000)}`;
+  const approxUsd = Number((params.amountRub / 95).toFixed(2));
+
+  const { data, error } = await supabase
+    .from('store_orders')
+    .insert({
+      order_code: orderCode,
+      user_id: params.userId,
+      item_id: params.itemId,
+      item_title: params.itemTitle,
+      payment_method: 'sbp',
+      bank_name: params.bank.bank_name,
+      network: `СБП · ${params.bank.bank_name}`,
+      wallet_address: params.bank.phone.trim(),
+      amount_usd: approxUsd,
+      amount_rub: Number(params.amountRub.toFixed(2)),
+      crypto_amount: `${Math.round(params.amountRub)} ₽`,
+      note: (params.note || '').trim().slice(0, 300),
+      status: 'awaiting_payment',
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    if (isStoreSchemaMissingError(error)) {
+      throw new Error(
+        'Таблицы СБП-магазина ещё не обновлены. Выполните SQL-скрипт supabase/migration_v7_reels_voice_sbp_themes.sql.'
+      );
+    }
+    throw error;
+  }
+  return data as StoreOrder;
+}
+
 export async function createStoreOrder(params: {
   userId: string;
   itemId: string;
   itemTitle: string;
   wallet: CryptoWallet;
   amountUsd: number;
+  amountRub?: number;
   cryptoAmount: string;
   note?: string;
 }): Promise<StoreOrder> {
@@ -249,27 +472,39 @@ export async function createStoreOrder(params: {
   const supabase = requireSupabase();
   const orderCode = `MM-${Math.floor(100000 + Math.random() * 900000)}`;
 
-  const { data, error } = await supabase
+  const payload: Record<string, unknown> = {
+    order_code: orderCode,
+    user_id: params.userId,
+    item_id: params.itemId,
+    item_title: params.itemTitle,
+    payment_method: 'crypto',
+    network: params.wallet.network,
+    wallet_address: params.wallet.address.trim(),
+    amount_usd: Number(params.amountUsd.toFixed(2)),
+    amount_rub: params.amountRub ?? Math.round(params.amountUsd * 95),
+    crypto_amount: params.cryptoAmount,
+    note: (params.note || '').trim().slice(0, 300),
+    status: 'awaiting_payment',
+  };
+
+  let { data, error } = await supabase
     .from('store_orders')
-    .insert({
-      order_code: orderCode,
-      user_id: params.userId,
-      item_id: params.itemId,
-      item_title: params.itemTitle,
-      network: params.wallet.network,
-      wallet_address: params.wallet.address.trim(),
-      amount_usd: Number(params.amountUsd.toFixed(2)),
-      crypto_amount: params.cryptoAmount,
-      note: (params.note || '').trim().slice(0, 300),
-      status: 'awaiting_payment',
-    })
+    .insert(payload)
     .select('*')
     .single();
+
+  if (error && (error.code === '42703' || error.message?.includes('payment_method'))) {
+    delete payload.payment_method;
+    delete payload.amount_rub;
+    const retry = await supabase.from('store_orders').insert(payload).select('*').single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     if (isStoreSchemaMissingError(error)) {
       throw new Error(
-        'Таблицы магазина ещё не созданы. Выполните SQL-скрипт supabase/migration_v6_calls_store_admin.sql.'
+        'Таблицы магазина ещё не созданы. Выполните SQL-скрипт supabase/migration_v7_reels_voice_sbp_themes.sql.'
       );
     }
     throw error;
@@ -281,10 +516,12 @@ export async function submitOrderTxHash(params: {
   orderId: string;
   userId: string;
   txHash: string;
+  minLength?: number;
 }): Promise<StoreOrder> {
   const cleanHash = params.txHash.trim();
-  if (cleanHash.length < 6) {
-    throw new Error('Укажите TX Hash или ссылку на транзакцию (минимум 6 символов)');
+  const minLen = params.minLength ?? 4;
+  if (cleanHash.length < minLen) {
+    throw new Error(`Укажите подтверждение перевода (минимум ${minLen} символа)`);
   }
 
   const supabase = requireSupabase();
@@ -304,9 +541,28 @@ export async function submitOrderTxHash(params: {
 }
 
 export async function equipAvatarFrame(frame: AvatarFrameId | null): Promise<void> {
+  return equipUserCosmetic('frame', frame);
+}
+
+export async function equipUserCosmetic(
+  type: 'frame' | 'chat_theme' | 'ui_theme',
+  value: AvatarFrameId | ChatThemeId | UiThemeId | null
+): Promise<void> {
   const supabase = requireSupabase();
-  const { error } = await supabase.rpc('equip_avatar_frame', {
-    p_frame: frame,
+  const { error } = await supabase.rpc('equip_user_cosmetic', {
+    p_type: type,
+    p_value: value,
   });
-  if (error) throw error;
+
+  if (error) {
+    if (
+      type === 'frame' &&
+      (error.message?.includes('equip_user_cosmetic') || error.code === 'PGRST202')
+    ) {
+      const fallback = await supabase.rpc('equip_avatar_frame', { p_frame: value });
+      if (fallback.error) throw fallback.error;
+      return;
+    }
+    throw error;
+  }
 }

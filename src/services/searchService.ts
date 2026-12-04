@@ -19,13 +19,23 @@ export async function searchGlobal(
   const escaped = safeQuery.replace(/[%_\\]/g, '\\$&');
   const pattern = `%${escaped}%`;
 
-  const [usersRes, myFollowsRes, postsRes] = await Promise.all([
-    supabase
+  let usersRes = await supabase
+    .from('profiles')
+    .select('id, username, full_name, bio, avatar_url, is_verified')
+    .eq('onboarding_completed', true)
+    .or(`username.ilike.${pattern},full_name.ilike.${pattern}`)
+    .limit(5);
+
+  if (usersRes.error && (usersRes.error.code === '42703' || usersRes.error.message?.includes('is_verified'))) {
+    usersRes = (await supabase
       .from('profiles')
       .select('id, username, full_name, bio, avatar_url')
       .eq('onboarding_completed', true)
       .or(`username.ilike.${pattern},full_name.ilike.${pattern}`)
-      .limit(5),
+      .limit(5)) as typeof usersRes;
+  }
+
+  const [myFollowsRes, postsRes] = await Promise.all([
     supabase
       .from('follows')
       .select('following_id')
@@ -57,6 +67,7 @@ export async function searchGlobal(
     full_name: u.full_name,
     bio: u.bio,
     avatar_url: u.avatar_url,
+    is_verified: Boolean((u as { is_verified?: boolean }).is_verified),
     is_following: followingSet.has(u.id),
   }));
 

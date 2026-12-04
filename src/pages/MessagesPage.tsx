@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Loader2,
   MessageCircle,
+  Mic,
   Music,
   Phone,
   Pin,
@@ -17,7 +18,9 @@ import {
   Send,
   Smile,
   SmilePlus,
+  Sticker,
   Trash2,
+  Video,
   X,
 } from 'lucide-react';
 import { resolveMediaUrl, supabase } from '../lib/supabase';
@@ -37,12 +40,26 @@ import {
 } from '../services/chatService';
 import { fetchSuggestedProfiles } from '../services/profilesService';
 import { searchGlobal } from '../services/searchService';
-import { uploadAudio, uploadImage } from '../services/storageService';
-import type { ConversationPreview, FollowUser, Message, MessageReaction } from '../types';
+import { uploadAudio, uploadImage, uploadVideoNote, uploadVoiceNote } from '../services/storageService';
+import { fetchMyPerks } from '../services/storeService';
+import { getStickerById } from '../data/stickers';
+import type {
+  ChatThemeId,
+  ConversationPreview,
+  FollowUser,
+  Message,
+  MessageReaction,
+} from '../types';
 import { Avatar } from '../components/Avatar';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { EmojiPickerPopover, QUICK_REACTION_EMOJIS } from '../components/EmojiPickerPopover';
+import { VideoNoteRecorderModal, VoiceRecorderBar } from '../components/MediaRecorders';
 import { ConversationListSkeleton } from '../components/Skeletons';
+import { StickerPickerPopover } from '../components/StickerPickerPopover';
+import { StickerView } from '../components/StickerView';
+import { VerifiedBadge } from '../components/VerifiedBadge';
+import { VideoNotePlayer } from '../components/VideoNotePlayer';
+import { VoiceNotePlayer } from '../components/VoiceNotePlayer';
 import {
   formatMessageTime,
   formatPresenceStatus,
@@ -59,6 +76,45 @@ interface MessagesPageProps {
   onOpenProfile: (userId: string) => void;
   onOpenImage: (url: string) => void;
   onUnreadCountChange: (totalUnread: number) => void;
+  onOpenStore?: () => void;
+}
+
+function getChatThemeCanvasClass(theme?: ChatThemeId | null): string {
+  switch (theme) {
+    case 'chat_cosmos':
+      return 'chat-theme-cosmos';
+    case 'chat_emerald':
+      return 'chat-theme-emerald';
+    case 'chat_sunset':
+      return 'chat-theme-sunset';
+    case 'chat_midnight':
+      return 'chat-theme-midnight';
+    default:
+      return 'chat-canvas-bg';
+  }
+}
+
+function getMessagePreviewLabel(
+  msg?: {
+    content?: string | null;
+    image_url?: string | null;
+    audio_url?: string | null;
+    voice_url?: string | null;
+    video_note_url?: string | null;
+    sticker_id?: string | null;
+  } | null
+): string {
+  if (!msg) return 'Сообщение';
+  if (msg.content && msg.content.trim()) return msg.content.trim();
+  if (msg.voice_url) return '🎤 Голосовое сообщение';
+  if (msg.video_note_url) return '🎥 Видеосообщение';
+  if (msg.sticker_id) {
+    const st = getStickerById(msg.sticker_id);
+    return st ? `${st.emoji} Стикер` : '✨ Стикер';
+  }
+  if (msg.audio_url) return '🎵 Аудио MP3';
+  if (msg.image_url) return '📷 Фотография';
+  return 'Сообщение';
 }
 
 function formatDayDivider(iso: string): string {
@@ -88,11 +144,13 @@ export function MessagesPage({
   onOpenProfile,
   onOpenImage,
   onUnreadCountChange,
+  onOpenStore,
 }: MessagesPageProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { startAudioCall } = useCall();
   const { showToast } = useToast();
   const userId = user?.id ?? null;
+  const isAdmin = profile?.role === 'admin';
 
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
   const [loadingConvs, setLoadingConvs] = useState(true);
@@ -109,6 +167,11 @@ export function MessagesPage({
   const [sending, setSending] = useState(false);
 
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const [unlockedStickerPacks, setUnlockedStickerPacks] = useState<Set<string>>(() => new Set());
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [videoRecorderOpen, setVideoRecorderOpen] = useState(false);
+
   const [reactionBarMessageId, setReactionBarMessageId] = useState<string | null>(null);
   const [fullReactionMessageId, setFullReactionMessageId] = useState<string | null>(null);
   const [heartBurstMessageId, setHeartBurstMessageId] = useState<string | null>(null);
@@ -156,6 +219,27 @@ export function MessagesPage({
   useEffect(() => {
     loadConversations();
   }, [loadConversations]);
+
+  useEffect(() => {
+    if (!userId) return;
+    fetchMyPerks(userId)
+      .then((perks) => {
+        const now = Date.now();
+        const packs = new Set<string>();
+        for (const p of perks) {
+          if (p.expires_at && new Date(p.expires_at).getTime() <= now) continue;
+          if (p.perk_id.startsWith('stickers_')) packs.add(p.perk_id);
+        }
+        setUnlockedStickerPacks(packs);
+      })
+      .catch(() => {});
+  }, [userId]);
+
+  useEffect(() => {
+    setIsRecordingVoice(false);
+    setStickerPickerOpen(false);
+    setEmojiPickerOpen(false);
+  }, [activeConvId]);
 
   useEffect(() => {
     if (initialConversationId) {
@@ -523,6 +607,63 @@ export function MessagesPage({
     await submitMessage();
   };
 
+  const handleSendVoice = useCallback(
+    async (blob: Blob, durationSec: number) => {
+      if (!userId || !activeConvId) return;
+      const voiceUrl = await uploadVoiceNote(userId, blob);
+      const sent = await sendMessage({
+        conversationId: activeConvId,
+        senderId: userId,
+        content: '',
+        voiceUrl,
+        voiceDuration: durationSec,
+      });
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      setIsRecordingVoice(false);
+      loadConversations();
+    },
+    [userId, activeConvId, loadConversations]
+  );
+
+  const handleSendVideoNote = useCallback(
+    async (blob: Blob, durationSec: number) => {
+      if (!userId || !activeConvId) return;
+      const videoNoteUrl = await uploadVideoNote(userId, blob);
+      const sent = await sendMessage({
+        conversationId: activeConvId,
+        senderId: userId,
+        content: '',
+        videoNoteUrl,
+        videoNoteDuration: durationSec,
+      });
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      loadConversations();
+    },
+    [userId, activeConvId, loadConversations]
+  );
+
+  const handleSendSticker = useCallback(
+    async (stickerId: string) => {
+      if (!userId || !activeConvId || sending) return;
+      setSending(true);
+      try {
+        const sent = await sendMessage({
+          conversationId: activeConvId,
+          senderId: userId,
+          content: '',
+          stickerId,
+        });
+        setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+        loadConversations();
+      } catch (err) {
+        showToast(translateError(err), 'error');
+      } finally {
+        setSending(false);
+      }
+    },
+    [userId, activeConvId, sending, loadConversations, showToast]
+  );
+
   // Если фокус после выбора файла остался вне поля ввода, Enter всё равно отправит фото/аудио
   useEffect(() => {
     if (!activeConvId || (!imageFile && !audioFile)) return;
@@ -672,6 +813,9 @@ export function MessagesPage({
                       content: msg.content,
                       image_url: msg.image_url,
                       audio_url: msg.audio_url,
+                      voice_url: msg.voice_url ?? null,
+                      video_note_url: msg.video_note_url ?? null,
+                      sticker_id: msg.sticker_id ?? null,
                       sender_id: msg.sender_id,
                       created_at: msg.created_at,
                     }
@@ -806,8 +950,7 @@ export function MessagesPage({
             filteredConversations.map((conv) => {
               const active = conv.id === activeConvId;
               const previewText = conv.last_message
-                ? conv.last_message.content ||
-                  (conv.last_message.audio_url ? '🎵 Аудио MP3' : '📷 Фотография')
+                ? getMessagePreviewLabel(conv.last_message)
                 : 'Диалог создан';
               const previewPrefix =
                 conv.last_message?.sender_id === userId ? 'Вы: ' : '';
@@ -830,9 +973,9 @@ export function MessagesPage({
                   whileTap={{ scale: 0.985 }}
                   type="button"
                   onClick={() => setActiveConvId(conv.id)}
-                  className={`w-full p-2.5 sm:p-3 rounded-2xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                  className={`w-full p-2.5 sm:p-3 rounded-2xl flex items-center gap-3 text-left transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#FFF2EF] dark:bg-blue-950/60'
+                      ? 'bg-[#FFF2EF] dark:bg-blue-950/70 shadow-2xs ring-1 ring-[#FF5238]/20 dark:ring-blue-500/30'
                       : 'hover:bg-neutral-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
@@ -841,6 +984,7 @@ export function MessagesPage({
                       src={conv.other_user.avatar_url}
                       name={conv.other_user.full_name}
                       username={conv.other_user.username}
+                      frame={conv.other_user.active_frame}
                       size="md"
                     />
                     {presence.isOnline && (
@@ -852,15 +996,18 @@ export function MessagesPage({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p
-                        className={`text-sm font-bold truncate ${
-                          active
-                            ? 'text-[#C72B16] dark:text-blue-300'
-                            : 'text-[#141416] dark:text-slate-100'
-                        }`}
-                      >
-                        {conv.other_user.full_name}
-                      </p>
+                      <div className="flex items-center gap-1 min-w-0">
+                        <p
+                          className={`text-sm font-bold truncate ${
+                            active
+                              ? 'text-[#C72B16] dark:text-blue-300'
+                              : 'text-[#141416] dark:text-slate-100'
+                          }`}
+                        >
+                          {conv.other_user.full_name}
+                        </p>
+                        {conv.other_user.is_verified && <VerifiedBadge size="xs" />}
+                      </div>
                       {conv.last_message && (
                         <div className="flex items-center gap-1 shrink-0">
                           {conv.last_message.sender_id === userId &&
@@ -910,9 +1057,9 @@ export function MessagesPage({
 
       {/* Правая колонка: активная переписка */}
       <div
-        className={`relative flex-1 flex flex-col chat-canvas-bg min-w-0 ${
-          activeConvId ? 'flex' : 'hidden md:flex'
-        }`}
+        className={`relative flex-1 flex flex-col ${getChatThemeCanvasClass(
+          profile?.chat_theme
+        )} min-w-0 ${activeConvId ? 'flex' : 'hidden md:flex'}`}
       >
         {!activeConvId ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
@@ -920,15 +1067,27 @@ export function MessagesPage({
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-              className="w-16 h-16 rounded-3xl bg-white dark:bg-slate-900 border border-neutral-200 dark:border-slate-800 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shadow-sm mb-4"
+              className="w-16 h-16 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-neutral-200 dark:border-slate-800 text-[#FF5238] dark:text-blue-400 flex items-center justify-center shadow-md mb-4"
             >
               <MessageCircle className="w-8 h-8" />
             </motion.div>
-            <h2 className="text-lg font-bold text-[#141416] dark:text-slate-100">
+            <h2
+              className={`text-lg font-bold ${
+                profile?.chat_theme === 'chat_cosmos' || profile?.chat_theme === 'chat_midnight'
+                  ? 'text-white'
+                  : 'text-[#141416] dark:text-slate-100'
+              }`}
+            >
               Выберите диалог
             </h2>
-            <p className="mt-1 text-sm text-neutral-500 dark:text-slate-400 max-w-xs">
-              Откройте переписку слева или создайте новый чат — с эмоциями, фото и MP3.
+            <p
+              className={`mt-1 text-sm max-w-xs ${
+                profile?.chat_theme === 'chat_cosmos' || profile?.chat_theme === 'chat_midnight'
+                  ? 'text-slate-300'
+                  : 'text-neutral-500 dark:text-slate-400'
+              }`}
+            >
+              Голосовые, видеосообщения, стикеры, фото и MP3 в обновлённом чате.
             </p>
             <motion.button
               whileTap={{ scale: 0.96 }}
@@ -942,7 +1101,7 @@ export function MessagesPage({
         ) : (
           <>
             {/* Шапка чата */}
-            <div className="h-14 sm:h-16 px-3 sm:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-neutral-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 z-10">
+            <div className="h-14 sm:h-16 px-3 sm:px-6 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-b border-neutral-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 shrink-0 z-10 shadow-2xs">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <button
                   type="button"
@@ -964,6 +1123,7 @@ export function MessagesPage({
                         src={activeConversation.other_user.avatar_url}
                         name={activeConversation.other_user.full_name}
                         username={activeConversation.other_user.username}
+                        frame={activeConversation.other_user.active_frame}
                         size="sm"
                       />
                       {formatPresenceStatus(
@@ -974,9 +1134,12 @@ export function MessagesPage({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
-                        {activeConversation.other_user.full_name}
-                      </p>
+                      <div className="flex items-center gap-1 min-w-0">
+                        <p className="text-sm font-bold text-[#141416] dark:text-slate-100 group-hover:text-[#FF5238] dark:group-hover:text-blue-400 truncate transition-colors">
+                          {activeConversation.other_user.full_name}
+                        </p>
+                        {activeConversation.other_user.is_verified && <VerifiedBadge size="xs" />}
+                      </div>
                       {(() => {
                         const presence = formatPresenceStatus(
                           activeConversation.other_user.last_seen_at,
@@ -1028,7 +1191,7 @@ export function MessagesPage({
 
             {/* Закреплённое сообщение в чате */}
             {activePinnedMessage && (
-              <div className="px-3 sm:px-6 py-2 bg-white/95 dark:bg-slate-900/95 border-b border-neutral-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 z-10">
+              <div className="px-3 sm:px-6 py-2 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-b border-neutral-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3 shrink-0 z-10">
                 <button
                   type="button"
                   onClick={() => scrollToMessage(activePinnedMessage.id)}
@@ -1040,8 +1203,7 @@ export function MessagesPage({
                       Закреплённое сообщение
                     </p>
                     <p className="text-xs text-neutral-600 dark:text-slate-300 truncate group-hover:text-[#141416] dark:group-hover:text-white">
-                      {activePinnedMessage.content ||
-                        (activePinnedMessage.audio_url ? '🎵 Аудиозапись MP3' : '📷 Фотография')}
+                      {getMessagePreviewLabel(activePinnedMessage)}
                     </p>
                   </div>
                 </button>
@@ -1179,80 +1341,137 @@ export function MessagesPage({
                               isMine ? 'flex-row-reverse' : 'flex-row'
                             }`}
                           >
-                            {/* Пузырь сообщения */}
-                            <motion.div
-                              whileTap={{ scale: 0.99 }}
-                              onDoubleClick={() => handleToggleReaction(msg, '❤️', true)}
-                              className={`relative px-3.5 py-2 shadow-sm select-text transition-shadow ${bubbleRadiusClass} ${
-                                isMine
-                                  ? 'bg-gradient-to-br from-[#FF5238] to-[#FF742F] dark:from-blue-600 dark:to-blue-500 text-white shadow-[#FF5238]/15 dark:shadow-blue-600/20'
-                                  : 'bg-white dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-800 text-[#141416] dark:text-slate-100'
-                              }`}
-                            >
-                              <AnimatePresence>
-                                {heartBurstMessageId === msg.id && (
-                                  <motion.div
-                                    initial={{ opacity: 0, scale: 0.3, y: 6 }}
-                                    animate={{ opacity: [0, 1, 1, 0], scale: [0.3, 1.45, 1.15, 0.9], y: [6, -16, -24, -34] }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-                                    className="pointer-events-none absolute inset-0 flex items-center justify-center z-20 text-3xl drop-shadow-md"
-                                  >
-                                    ❤️
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
+                            {/* Пузырь сообщения / прозрачный контейнер для стикеров и видеосообщений */}
+                            {(() => {
+                              const isStickerOnly = Boolean(
+                                msg.sticker_id &&
+                                  !msg.content &&
+                                  !safeImg &&
+                                  !msg.audio_url &&
+                                  !msg.voice_url &&
+                                  !msg.video_note_url
+                              );
+                              const isVideoNoteOnly = Boolean(
+                                msg.video_note_url &&
+                                  !msg.content &&
+                                  !safeImg &&
+                                  !msg.audio_url &&
+                                  !msg.voice_url &&
+                                  !msg.sticker_id
+                              );
+                              const transparentShell = isStickerOnly || isVideoNoteOnly;
 
-                              {safeImg && (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenImage(safeImg)}
-                                  className="block mb-1.5 rounded-xl overflow-hidden cursor-zoom-in"
+                              return (
+                                <motion.div
+                                  whileTap={{ scale: 0.99 }}
+                                  onDoubleClick={() => handleToggleReaction(msg, '❤️', true)}
+                                  className={`relative select-text transition-shadow ${
+                                    transparentShell
+                                      ? 'p-0.5'
+                                      : `px-3.5 py-2.5 shadow-sm ${bubbleRadiusClass} ${
+                                          isMine
+                                            ? 'bg-gradient-to-br from-[#FF5238] to-[#FF742F] dark:from-blue-600 dark:to-blue-500 text-white shadow-[#FF5238]/15 dark:shadow-blue-600/20'
+                                            : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-neutral-200/80 dark:border-slate-800 text-[#141416] dark:text-slate-100'
+                                        }`
+                                  }`}
                                 >
-                                  <img
-                                    src={safeImg}
-                                    alt="Вложение"
-                                    referrerPolicy="no-referrer"
-                                    className="max-h-64 w-auto object-cover rounded-xl hover:scale-[1.015] transition-transform duration-200"
-                                  />
-                                </button>
-                              )}
+                                  <AnimatePresence>
+                                    {heartBurstMessageId === msg.id && (
+                                      <motion.div
+                                        initial={{ opacity: 0, scale: 0.3, y: 6 }}
+                                        animate={{
+                                          opacity: [0, 1, 1, 0],
+                                          scale: [0.3, 1.45, 1.15, 0.9],
+                                          y: [6, -16, -24, -34],
+                                        }}
+                                        exit={{ opacity: 0 }}
+                                        transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+                                        className="pointer-events-none absolute inset-0 flex items-center justify-center z-20 text-3xl drop-shadow-md"
+                                      >
+                                        ❤️
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
 
-                              {msg.audio_url && (
-                                <div className="mb-1.5 min-w-[215px] sm:min-w-[265px]">
-                                  <AudioPlayer
-                                    src={msg.audio_url}
-                                    title={msg.audio_title}
-                                    inverted={isMine}
-                                  />
-                                </div>
-                              )}
+                                  {msg.sticker_id && (
+                                    <div className={isStickerOnly ? '' : 'mb-1.5'}>
+                                      <StickerView stickerId={msg.sticker_id} size="lg" />
+                                    </div>
+                                  )}
 
-                              {msg.content && (
-                                <p className="text-[14px] sm:text-[14.5px] whitespace-pre-wrap break-words leading-relaxed">
-                                  {msg.content}
-                                </p>
-                              )}
+                                  {msg.video_note_url && (
+                                    <div className={isVideoNoteOnly ? '' : 'mb-1.5'}>
+                                      <VideoNotePlayer
+                                        src={msg.video_note_url}
+                                        durationSec={msg.video_note_duration}
+                                      />
+                                    </div>
+                                  )}
 
-                              <div
-                                className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
-                                  isMine
-                                    ? 'text-white/80'
-                                    : 'text-neutral-400 dark:text-slate-500'
-                                }`}
-                              >
-                                {isPinnedMsg && (
-                                  <Pin className="w-2.5 h-2.5 opacity-80" aria-label="Закреплено" />
-                                )}
-                                <span>{formatMessageTime(msg.created_at)}</span>
-                                {isMine &&
-                                  (isReadByOther ? (
-                                    <CheckCheck className="w-3.5 h-3.5" aria-label="Прочитано" />
-                                  ) : (
-                                    <Check className="w-3.5 h-3.5 opacity-80" aria-label="Отправлено" />
-                                  ))}
-                              </div>
-                            </motion.div>
+                                  {msg.voice_url && (
+                                    <div className="mb-1">
+                                      <VoiceNotePlayer
+                                        src={msg.voice_url}
+                                        durationSec={msg.voice_duration}
+                                        inverted={isMine}
+                                      />
+                                    </div>
+                                  )}
+
+                                  {safeImg && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenImage(safeImg)}
+                                      className="block mb-1.5 rounded-xl overflow-hidden cursor-zoom-in"
+                                    >
+                                      <img
+                                        src={safeImg}
+                                        alt="Вложение"
+                                        referrerPolicy="no-referrer"
+                                        className="max-h-64 w-auto object-cover rounded-xl hover:scale-[1.015] transition-transform duration-200"
+                                      />
+                                    </button>
+                                  )}
+
+                                  {msg.audio_url && (
+                                    <div className="mb-1.5 min-w-[215px] sm:min-w-[265px]">
+                                      <AudioPlayer
+                                        src={msg.audio_url}
+                                        title={msg.audio_title}
+                                        inverted={isMine}
+                                      />
+                                    </div>
+                                  )}
+
+                                  {msg.content && (
+                                    <p className="text-[14px] sm:text-[14.5px] whitespace-pre-wrap break-words leading-relaxed">
+                                      {msg.content}
+                                    </p>
+                                  )}
+
+                                  <div
+                                    className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
+                                      transparentShell
+                                        ? 'inline-flex ml-auto px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md text-white shadow-2xs'
+                                        : isMine
+                                          ? 'text-white/80'
+                                          : 'text-neutral-400 dark:text-slate-500'
+                                    }`}
+                                  >
+                                    {isPinnedMsg && (
+                                      <Pin className="w-2.5 h-2.5 opacity-80" aria-label="Закреплено" />
+                                    )}
+                                    <span>{formatMessageTime(msg.created_at)}</span>
+                                    {isMine &&
+                                      (isReadByOther ? (
+                                        <CheckCheck className="w-3.5 h-3.5" aria-label="Прочитано" />
+                                      ) : (
+                                        <Check className="w-3.5 h-3.5 opacity-80" aria-label="Отправлено" />
+                                      ))}
+                                  </div>
+                                </motion.div>
+                              );
+                            })()}
 
                             {/* Кнопки действий с сообщением: реакция, закрепить, удалить */}
                             <div className="relative shrink-0 self-center flex items-center gap-1">
@@ -1481,7 +1700,7 @@ export function MessagesPage({
             {/* Панель отправки сообщения */}
             <form
               onSubmit={handleSend}
-              className="relative p-2.5 sm:p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-neutral-200/80 dark:border-slate-800 shrink-0"
+              className="relative p-2.5 sm:p-4 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-t border-neutral-200/70 dark:border-slate-800/80 shrink-0"
             >
               <AnimatePresence>
                 {(imagePreview || audioFile) && (
@@ -1538,104 +1757,175 @@ export function MessagesPage({
                 )}
               </AnimatePresence>
 
-              <div className="max-w-3xl mx-auto flex items-center gap-1 sm:gap-2 relative">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={handleSelectImage}
-                  tabIndex={-1}
-                  className="hidden"
+              {isRecordingVoice ? (
+                <VoiceRecorderBar
+                  onSendVoice={handleSendVoice}
+                  onCancel={() => setIsRecordingVoice(false)}
+                  onError={(m) => showToast(m, 'error')}
                 />
-                <input
-                  ref={audioInputRef}
-                  type="file"
-                  accept=".mp3,audio/mpeg,audio/mp3"
-                  onChange={handleSelectAudio}
-                  tabIndex={-1}
-                  className="hidden"
-                />
+              ) : (
+                <div className="max-w-3xl mx-auto flex items-center gap-1 sm:gap-1.5 relative">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleSelectImage}
+                    tabIndex={-1}
+                    className="hidden"
+                  />
+                  <input
+                    ref={audioInputRef}
+                    type="file"
+                    accept=".mp3,audio/mpeg,audio/mp3"
+                    onChange={handleSelectAudio}
+                    tabIndex={-1}
+                    className="hidden"
+                  />
 
-                <motion.button
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.9 }}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Прикрепить изображение"
-                  className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <ImageIcon className="w-5 h-5" />
-                </motion.button>
-
-                <motion.button
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.9 }}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => audioInputRef.current?.click()}
-                  aria-label="Прикрепить MP3"
-                  className="w-10 h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <Music className="w-5 h-5" />
-                </motion.button>
-
-                <div className="relative">
                   <motion.button
                     whileHover={{ scale: 1.08 }}
                     whileTap={{ scale: 0.9 }}
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => setEmojiPickerOpen((v) => !v)}
-                    aria-label="Выбрать смайлик"
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                      emojiPickerOpen
-                        ? 'bg-[#FFF2EF] dark:bg-blue-500/20 text-[#FF5238] dark:text-blue-400'
-                        : 'text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
-                    }`}
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Фото"
+                    aria-label="Прикрепить изображение"
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   >
-                    <Smile className="w-5 h-5" />
+                    <ImageIcon className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
                   </motion.button>
 
-                  <EmojiPickerPopover
-                    open={emojiPickerOpen}
-                    onClose={() => setEmojiPickerOpen(false)}
-                    onSelect={handleInsertEmoji}
-                    align="left"
-                    layoutGroupId="composer-emoji-tabs"
+                  <motion.button
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.9 }}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => audioInputRef.current?.click()}
+                    title="Аудио MP3"
+                    aria-label="Прикрепить MP3"
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <Music className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                  </motion.button>
+
+                  <div className="relative">
+                    <motion.button
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.9 }}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setEmojiPickerOpen(false);
+                        setStickerPickerOpen((v) => !v);
+                      }}
+                      title="Донатные стикеры"
+                      aria-label="Выбрать стикер"
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                        stickerPickerOpen
+                          ? 'bg-[#FFF2EF] dark:bg-blue-500/20 text-[#FF5238] dark:text-blue-400'
+                          : 'text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
+                      }`}
+                    >
+                      <Sticker className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                    </motion.button>
+
+                    <StickerPickerPopover
+                      open={stickerPickerOpen}
+                      unlockedPacks={unlockedStickerPacks}
+                      isAdmin={isAdmin}
+                      onClose={() => setStickerPickerOpen(false)}
+                      onSelectSticker={handleSendSticker}
+                      onOpenStore={onOpenStore}
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <motion.button
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.9 }}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setStickerPickerOpen(false);
+                        setEmojiPickerOpen((v) => !v);
+                      }}
+                      title="Смайлики"
+                      aria-label="Выбрать смайлик"
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                        emojiPickerOpen
+                          ? 'bg-[#FFF2EF] dark:bg-blue-500/20 text-[#FF5238] dark:text-blue-400'
+                          : 'text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15'
+                      }`}
+                    >
+                      <Smile className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                    </motion.button>
+
+                    <EmojiPickerPopover
+                      open={emojiPickerOpen}
+                      onClose={() => setEmojiPickerOpen(false)}
+                      onSelect={handleInsertEmoji}
+                      align="left"
+                      layoutGroupId="composer-emoji-tabs"
+                    />
+                  </div>
+
+                  <input
+                    ref={textInputRef}
+                    type="text"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        submitMessage();
+                      }
+                    }}
+                    placeholder="Сообщение..."
+                    maxLength={4000}
+                    className="flex-1 min-w-0 h-10 sm:h-11 px-3 sm:px-4 rounded-2xl bg-[#F6F6F8] dark:bg-slate-800/90 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
                   />
-                </div>
 
-                <input
-                  ref={textInputRef}
-                  type="text"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      submitMessage();
-                    }
-                  }}
-                  placeholder="Написать сообщение..."
-                  maxLength={4000}
-                  className="flex-1 h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl bg-[#F6F6F8] dark:bg-slate-800 text-sm text-[#141416] dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#FF5238]/20 dark:focus:ring-blue-500/25 border border-transparent focus:border-[#FF5238] dark:focus:border-blue-500 transition-colors"
-                />
+                  <motion.button
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.9 }}
+                    type="button"
+                    onClick={() => setVideoRecorderOpen(true)}
+                    title="Записать видеосообщение"
+                    aria-label="Записать видеосообщение"
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-neutral-500 dark:text-slate-400 hover:text-[#FF5238] dark:hover:text-blue-400 hover:bg-[#FFF2EF] dark:hover:bg-blue-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <Video className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                  </motion.button>
 
-                <motion.button
-                  whileTap={{ scale: 0.9 }}
-                  type="submit"
-                  disabled={sending || (!text.trim() && !imageFile && !audioFile)}
-                  aria-label="Отправить сообщение"
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
-                >
-                  {sending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                  {text.trim() || imageFile || audioFile ? (
+                    <motion.button
+                      whileTap={{ scale: 0.9 }}
+                      type="submit"
+                      disabled={sending}
+                      aria-label="Отправить сообщение"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] hover:from-[#EB3B22] hover:to-[#FF661A] dark:from-blue-600 dark:to-blue-500 dark:hover:from-blue-500 dark:hover:to-blue-400 text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+                    >
+                      {sending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                    </motion.button>
                   ) : (
-                    <Send className="w-4 h-4" />
+                    <motion.button
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.9 }}
+                      type="button"
+                      onClick={() => setIsRecordingVoice(true)}
+                      title="Записать голосовое сообщение"
+                      aria-label="Записать голосовое сообщение"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-r from-[#FF5238] to-[#FF7A2F] dark:from-blue-600 dark:to-blue-500 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs"
+                    >
+                      <Mic className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                    </motion.button>
                   )}
-                </motion.button>
-              </div>
+                </div>
+              )}
             </form>
           </>
         )}
@@ -1760,8 +2050,7 @@ export function MessagesPage({
                     Удалить сообщение?
                   </h3>
                   <p className="mt-1 text-xs text-neutral-500 dark:text-slate-400 line-clamp-2">
-                    {messageToDelete.content ||
-                      (messageToDelete.audio_url ? '🎵 Аудиозапись MP3' : '📷 Фотография')}
+                    {getMessagePreviewLabel(messageToDelete)}
                   </p>
                 </div>
                 <button
@@ -1811,6 +2100,13 @@ export function MessagesPage({
           </div>
         )}
       </AnimatePresence>
+
+      <VideoNoteRecorderModal
+        open={videoRecorderOpen}
+        onClose={() => setVideoRecorderOpen(false)}
+        onSendVideoNote={handleSendVideoNote}
+        onError={(m) => showToast(m, 'error')}
+      />
     </div>
   );
 }

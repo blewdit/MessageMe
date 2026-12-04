@@ -110,3 +110,49 @@ export function validateChannelHandle(handle: string): string | null {
   }
   return null;
 }
+
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v)$/i;
+export const ALLOWED_VIDEO_TYPES = new Set([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-m4v',
+]);
+
+export function validateVideoFile(file: File | Blob, maxSizeMb = 55): string | null {
+  if (file instanceof File) {
+    const hasAllowedMime = !file.type || ALLOWED_VIDEO_TYPES.has(file.type.split(';')[0]);
+    const hasAllowedExt = VIDEO_EXT_REGEX.test(file.name);
+    if (!hasAllowedMime && !hasAllowedExt) {
+      return 'Допустимы только видео в форматах MP4, WebM или MOV';
+    }
+  }
+  if (file.size === 0) {
+    return 'Видеофайл пуст';
+  }
+  if (file.size > maxSizeMb * 1024 * 1024) {
+    return `Размер видео не должен превышать ${maxSizeMb} МБ`;
+  }
+  return null;
+}
+
+export function validateVoiceBlob(blob: Blob, maxSizeMb = 10): string | null {
+  if (blob.size < 200) {
+    return 'Голосовое сообщение слишком короткое';
+  }
+  if (blob.size > maxSizeMb * 1024 * 1024) {
+    return `Размер голосового сообщения не должен превышать ${maxSizeMb} МБ`;
+  }
+  return null;
+}
+
+export function validateVideoNoteBlob(blob: Blob, maxSizeMb = 24): string | null {
+  if (blob.size < 500) {
+    return 'Видеосообщение слишком короткое';
+  }
+  if (blob.size > maxSizeMb * 1024 * 1024) {
+    return `Размер видеосообщения не должен превышать ${maxSizeMb} МБ`;
+  }
+  return null;
+}
+

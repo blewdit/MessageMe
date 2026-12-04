@@ -113,6 +113,25 @@ export async function adminSetUserRole(
   if (error) throw error;
 }
 
+export async function adminSetUserVerified(
+  targetUserId: string,
+  verified: boolean
+): Promise<void> {
+  const supabase = requireSupabase();
+  const { error } = await supabase.rpc('admin_set_user_verified', {
+    target_user_id: targetUserId,
+    p_verified: verified,
+  });
+  if (error) {
+    if (error.message?.includes('admin_set_user_verified') || error.code === 'PGRST202') {
+      throw new Error(
+        'Выполните SQL-скрипт supabase/migration_v7_reels_voice_sbp_themes.sql в Supabase для верификации пользователей.'
+      );
+    }
+    throw error;
+  }
+}
+
 export async function adminDeletePost(postId: string): Promise<void> {
   const supabase = requireSupabase();
   const { error } = await supabase.from('posts').delete().eq('id', postId);
@@ -227,18 +246,35 @@ export async function adminDeleteChannel(channelId: string): Promise<void> {
 
 export async function fetchAdminStoreOrders(): Promise<StoreOrder[]> {
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('store_orders')
     .select(
       `
-      id, order_code, user_id, item_id, item_title, network, wallet_address,
-      amount_usd, crypto_amount, tx_hash, note, status, admin_comment, reviewed_by, reviewed_at,
+      id, order_code, user_id, item_id, item_title, payment_method, bank_name, network, wallet_address,
+      amount_usd, amount_rub, crypto_amount, tx_hash, note, status, admin_comment, reviewed_by, reviewed_at,
       created_at, updated_at,
-      buyer:profiles!store_orders_user_id_fkey(id, username, full_name, avatar_url)
+      buyer:profiles!store_orders_user_id_fkey(id, username, full_name, avatar_url, is_verified)
     `
     )
     .order('created_at', { ascending: false })
     .limit(100);
+
+  if (error && (error.code === '42703' || error.message?.includes('payment_method'))) {
+    const fallback = await supabase
+      .from('store_orders')
+      .select(
+        `
+        id, order_code, user_id, item_id, item_title, network, wallet_address,
+        amount_usd, crypto_amount, tx_hash, note, status, admin_comment, reviewed_by, reviewed_at,
+        created_at, updated_at,
+        buyer:profiles!store_orders_user_id_fkey(id, username, full_name, avatar_url)
+      `
+      )
+      .order('created_at', { ascending: false })
+      .limit(100);
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) {
     if (error.code === '42P01' || error.code === 'PGRST205') return [];
@@ -250,6 +286,7 @@ export async function fetchAdminStoreOrders(): Promise<StoreOrder[]> {
   >).map((row) => ({
     ...row,
     amount_usd: Number(row.amount_usd),
+    amount_rub: row.amount_rub !== undefined && row.amount_rub !== null ? Number(row.amount_rub) : null,
     buyer: Array.isArray(row.buyer) ? row.buyer[0] : row.buyer,
   }));
 }

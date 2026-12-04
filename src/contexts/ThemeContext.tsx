@@ -1,14 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { UiThemeId } from '../types';
 
 export type ThemeMode = 'light' | 'dark';
 
 const THEME_KEY = 'messageme_theme';
+const UI_THEME_KEY = 'messageme_ui_theme';
 
 interface ThemeContextValue {
   theme: ThemeMode;
   isDark: boolean;
+  uiTheme: UiThemeId | null;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
+  setUiTheme: (themeId: UiThemeId | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -20,6 +24,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       return saved === 'dark' ? 'dark' : 'light';
     } catch {
       return 'light';
+    }
+  });
+
+  const [uiTheme, setUiThemeState] = useState<UiThemeId | null>(() => {
+    try {
+      const saved = localStorage.getItem(UI_THEME_KEY);
+      if (
+        saved === 'ui_aurora' ||
+        saved === 'ui_obsidian' ||
+        saved === 'ui_rose' ||
+        saved === 'ui_cyberblue'
+      ) {
+        return saved;
+      }
+      return null;
+    } catch {
+      return null;
     }
   });
 
@@ -37,6 +58,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (uiTheme) {
+      root.setAttribute('data-ui-theme', uiTheme);
+      try {
+        localStorage.setItem(UI_THEME_KEY, uiTheme);
+      } catch {
+        // ignore
+      }
+    } else {
+      root.removeAttribute('data-ui-theme');
+      try {
+        localStorage.removeItem(UI_THEME_KEY);
+      } catch {
+        // ignore
+      }
+    }
+  }, [uiTheme]);
+
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);
   }, []);
@@ -45,13 +85,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
+  const setUiTheme = useCallback((themeId: UiThemeId | null) => {
+    setUiThemeState(themeId);
+  }, []);
+
   return (
     <ThemeContext.Provider
       value={{
         theme,
         isDark: theme === 'dark',
+        uiTheme,
         setTheme,
         toggleTheme,
+        setUiTheme,
       }}
     >
       {children}

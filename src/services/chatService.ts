@@ -27,7 +27,6 @@ export async function fetchConversations(
   const convIds = myMemberships.map((m) => m.conversation_id);
   const lastReadMap = new Map(myMemberships.map((m) => [m.conversation_id, m.last_read_at]));
 
-  // Поддержка работы как с новой v5-схемой (pinned_message_id, last_seen_at), так и до её запуска
   let convsData: Array<{
     id: string;
     updated_at: string;
@@ -59,7 +58,7 @@ export async function fetchConversations(
       `
       conversation_id,
       last_read_at,
-      user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url, last_seen_at, show_last_seen)
+      user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url, last_seen_at, show_last_seen, is_verified, active_frame)
     `
     )
     .in('conversation_id', convIds)
@@ -72,22 +71,47 @@ export async function fetchConversations(
         `
         conversation_id,
         last_read_at,
-        user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url)
+        user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url, last_seen_at, show_last_seen)
       `
       )
       .in('conversation_id', convIds)
       .neq('user_id', currentUserId);
-    if (otherFallback.error) throw otherFallback.error;
-    otherMembersData = otherFallback.data || [];
+    if (otherFallback.error) {
+      const otherMinimal = await supabase
+        .from('conversation_members')
+        .select(
+          `
+          conversation_id,
+          last_read_at,
+          user:profiles!conversation_members_user_id_fkey(id, username, full_name, avatar_url)
+        `
+        )
+        .in('conversation_id', convIds)
+        .neq('user_id', currentUserId);
+      if (otherMinimal.error) throw otherMinimal.error;
+      otherMembersData = otherMinimal.data || [];
+    } else {
+      otherMembersData = otherFallback.data || [];
+    }
   } else {
     otherMembersData = otherPrimary.data || [];
   }
 
-  const messagesRes = await supabase
+  let messagesRes = await supabase
     .from('messages')
-    .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+    .select(
+      'id, conversation_id, sender_id, content, image_url, audio_url, audio_title, voice_url, voice_duration, video_note_url, video_note_duration, sticker_id, created_at'
+    )
     .in('conversation_id', convIds)
     .order('created_at', { ascending: false });
+
+  if (messagesRes.error && (messagesRes.error.code === '42703' || messagesRes.error.message?.includes('voice_url'))) {
+    messagesRes = (await supabase
+      .from('messages')
+      .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+      .in('conversation_id', convIds)
+      .order('created_at', { ascending: false })) as typeof messagesRes;
+  }
 
   if (messagesRes.error) throw messagesRes.error;
 
@@ -118,6 +142,9 @@ export async function fetchConversations(
         content: msg.content,
         image_url: msg.image_url,
         audio_url: msg.audio_url,
+        voice_url: msg.voice_url ?? null,
+        video_note_url: msg.video_note_url ?? null,
+        sticker_id: msg.sticker_id ?? null,
         sender_id: msg.sender_id,
         created_at: msg.created_at,
       });
@@ -153,6 +180,9 @@ export async function fetchConversations(
             content: pinnedMsg.content,
             image_url: pinnedMsg.image_url,
             audio_url: pinnedMsg.audio_url,
+            voice_url: pinnedMsg.voice_url ?? null,
+            video_note_url: pinnedMsg.video_note_url ?? null,
+            sticker_id: pinnedMsg.sticker_id ?? null,
             sender_id: pinnedMsg.sender_id,
             created_at: pinnedMsg.created_at,
           }
@@ -170,17 +200,28 @@ export async function fetchConversations(
 
 export async function fetchMessages(conversationId: string): Promise<Message[]> {
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('messages')
-    .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+    .select(
+      'id, conversation_id, sender_id, content, image_url, audio_url, audio_title, voice_url, voice_duration, video_note_url, video_note_duration, sticker_id, created_at'
+    )
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true });
+
+  if (error && (error.code === '42703' || error.message?.includes('voice_url'))) {
+    const fallback = await supabase
+      .from('messages')
+      .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true });
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) throw error;
   const rows = (data || []) as Message[];
   if (rows.length === 0) return [];
 
-  // Подгружаем реакции; если таблица ещё не создана в БД, не ломаем загрузку переписки
   const msgIds = rows.map((m) => m.id);
   const reactionsByMsg = new Map<string, MessageReaction[]>();
   try {
@@ -214,29 +255,77 @@ export async function sendMessage(params: {
   imageUrl?: string | null;
   audioUrl?: string | null;
   audioTitle?: string | null;
+  voiceUrl?: string | null;
+  voiceDuration?: number | null;
+  videoNoteUrl?: string | null;
+  videoNoteDuration?: number | null;
+  stickerId?: string | null;
 }): Promise<Message> {
   const trimmed = params.content.trim();
   const imageUrl = params.imageUrl ?? null;
   const audioUrl = params.audioUrl ?? null;
   const audioTitle = params.audioTitle ?? null;
+  const voiceUrl = params.voiceUrl ?? null;
+  const voiceDuration = params.voiceDuration ?? null;
+  const videoNoteUrl = params.videoNoteUrl ?? null;
+  const videoNoteDuration = params.videoNoteDuration ?? null;
+  const stickerId = params.stickerId ?? null;
 
-  if (!trimmed && !imageUrl && !audioUrl) {
+  if (!trimmed && !imageUrl && !audioUrl && !voiceUrl && !videoNoteUrl && !stickerId) {
     throw new Error('Введите сообщение или прикрепите файл');
   }
 
   const supabase = requireSupabase();
-  const { data, error } = await supabase
+  const insertObj: Record<string, unknown> = {
+    conversation_id: params.conversationId,
+    sender_id: params.senderId,
+    content: trimmed,
+    image_url: imageUrl,
+    audio_url: audioUrl,
+    audio_title: audioTitle,
+  };
+
+  if (voiceUrl) {
+    insertObj.voice_url = voiceUrl;
+    insertObj.voice_duration = voiceDuration;
+  }
+  if (videoNoteUrl) {
+    insertObj.video_note_url = videoNoteUrl;
+    insertObj.video_note_duration = videoNoteDuration;
+  }
+  if (stickerId) {
+    insertObj.sticker_id = stickerId;
+  }
+
+  let { data, error } = await supabase
     .from('messages')
-    .insert({
-      conversation_id: params.conversationId,
-      sender_id: params.senderId,
-      content: trimmed,
-      image_url: imageUrl,
-      audio_url: audioUrl,
-      audio_title: audioTitle,
-    })
-    .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+    .insert(insertObj)
+    .select(
+      'id, conversation_id, sender_id, content, image_url, audio_url, audio_title, voice_url, voice_duration, video_note_url, video_note_duration, sticker_id, created_at'
+    )
     .single();
+
+  if (error && (error.code === '42703' || error.message?.includes('voice_url') || error.message?.includes('sticker_id'))) {
+    if (voiceUrl || videoNoteUrl || stickerId) {
+      throw new Error(
+        'Выполните SQL-миграцию supabase/migration_v7_reels_voice_sbp_themes.sql в Supabase, чтобы отправлять голосовые, видеосообщения и стикеры.'
+      );
+    }
+    const retry = await supabase
+      .from('messages')
+      .insert({
+        conversation_id: params.conversationId,
+        sender_id: params.senderId,
+        content: trimmed,
+        image_url: imageUrl,
+        audio_url: audioUrl,
+        audio_title: audioTitle,
+      })
+      .select('id, conversation_id, sender_id, content, image_url, audio_url, audio_title, created_at')
+      .single();
+    data = retry.data as typeof data;
+    error = retry.error;
+  }
 
   if (error) throw error;
   return { ...(data as Message), reactions: [] };

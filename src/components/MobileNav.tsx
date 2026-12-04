@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
+  Clapperboard,
   Gem,
   Home,
   Megaphone,
@@ -81,6 +82,16 @@ export function MobileTopBar({
           )}
         </motion.button>
 
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          type="button"
+          onClick={() => onNavigate('search')}
+          aria-label="Поиск"
+          className="w-9 h-9 rounded-xl text-neutral-600 dark:text-slate-300 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+        >
+          <Search className="w-4 h-4" />
+        </motion.button>
+
         <SoundMixerButton placement="topbar" />
 
         <motion.button
@@ -100,7 +111,7 @@ export function MobileTopBar({
           whileTap={{ scale: 0.9 }}
           type="button"
           onClick={() => onNavigate('store')}
-          aria-label="Донат и магазин PRO"
+          aria-label="Донат и магазин"
           className="w-9 h-9 rounded-xl text-amber-500 dark:text-amber-400 hover:bg-neutral-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
         >
           <Gem className="w-4 h-4" />
@@ -154,9 +165,9 @@ export function MobileBottomNav({
     badge?: number;
   }> = [
     { id: 'feed', label: 'Лента', icon: Home },
-    { id: 'channels', label: 'Каналы', icon: Megaphone },
+    { id: 'reels', label: 'Рилсы', icon: Clapperboard },
     { id: 'messages', label: 'Чаты', icon: MessageCircle, badge: unreadMessages },
-    { id: 'search', label: 'Поиск', icon: Search },
+    { id: 'channels', label: 'Каналы', icon: Megaphone },
     { id: 'profile', label: 'Профиль', icon: User },
   ];
 

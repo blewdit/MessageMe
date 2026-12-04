@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { Loader2 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CallProvider } from './contexts/CallContext';
-import { ThemeProvider } from './contexts/ThemeContext';
+import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { ToastProvider, useToast } from './contexts/ToastContext';
 import {
   fetchNotifications,
@@ -15,6 +14,7 @@ import { fetchPostById } from './services/postsService';
 import { fetchProfileById, touchUserPresence } from './services/profilesService';
 import type { AppRoute, NotificationType, Post } from './types';
 import { SupabaseSetupView } from './components/SupabaseSetupView';
+import { SplashScreen } from './components/SplashScreen';
 import { OfflineBanner } from './components/OfflineBanner';
 import { BannedView } from './components/BannedView';
 import { Sidebar } from './components/Sidebar';
@@ -27,6 +27,7 @@ import { AccountSwitcherModal } from './components/AccountSwitcherModal';
 import { AuthPage } from './pages/AuthPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { FeedPage } from './pages/FeedPage';
+import { ReelsPage } from './pages/ReelsPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { ChannelsPage } from './pages/ChannelsPage';
 import { SearchPage } from './pages/SearchPage';
@@ -69,6 +70,7 @@ function MessageMeShell() {
     refreshProfile,
     signOut,
   } = useAuth();
+  const { setUiTheme } = useTheme();
   const { showToast, showLiveNotification } = useToast();
 
   const [route, setRoute] = useState<AppRoute>('feed');
@@ -104,6 +106,14 @@ function MessageMeShell() {
   const shownBannerKeysRef = useRef<Set<string>>(new Set());
   const sessionStartIsoRef = useRef<string>(new Date().toISOString());
   const initializedPollRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!user) {
+      setUiTheme(null);
+    } else {
+      setUiTheme(profile?.ui_theme ?? null);
+    }
+  }, [user, profile?.ui_theme, setUiTheme]);
 
   const handleOpenPostById = useCallback(
     async (postId: string) => {
@@ -206,7 +216,17 @@ function MessageMeShell() {
           playMessageSound();
           const preview =
             lm.content?.trim() ||
-            (lm.audio_url ? '🎵 Аудиосообщение MP3' : lm.image_url ? '📷 Фотография' : 'Сообщение');
+            (lm.voice_url
+              ? '🎤 Голосовое сообщение'
+              : lm.video_note_url
+                ? '🎥 Видеосообщение'
+                : lm.sticker_id
+                  ? '✨ Стикер'
+                  : lm.audio_url
+                    ? '🎵 Аудиосообщение MP3'
+                    : lm.image_url
+                      ? '📷 Фотография'
+                      : 'Сообщение');
           showLiveNotification(
             {
               id: key,
@@ -352,6 +372,9 @@ function MessageMeShell() {
             content?: string;
             image_url?: string | null;
             audio_url?: string | null;
+            voice_url?: string | null;
+            video_note_url?: string | null;
+            sticker_id?: string | null;
           };
           if (!msg.sender_id || msg.sender_id === userId) return;
 
@@ -379,7 +402,17 @@ function MessageMeShell() {
             const senderName = sender?.full_name || 'Новое сообщение';
             const preview =
               msg.content?.trim() ||
-              (msg.audio_url ? '🎵 Аудиосообщение MP3' : msg.image_url ? '📷 Фотография' : 'Сообщение');
+              (msg.voice_url
+                ? '🎤 Голосовое сообщение'
+                : msg.video_note_url
+                  ? '🎥 Видеосообщение'
+                  : msg.sticker_id
+                    ? '✨ Стикер'
+                    : msg.audio_url
+                      ? '🎵 Аудиосообщение MP3'
+                      : msg.image_url
+                        ? '📷 Фотография'
+                        : 'Сообщение');
 
             showLiveNotification(
               {
@@ -476,12 +509,7 @@ function MessageMeShell() {
   }
 
   if (loading || (user && !isPasswordRecovery && profileLoading && !profile)) {
-    return (
-      <div className="min-h-screen bg-[#F6F6F8] dark:bg-[#070B14] flex items-center justify-center gap-3 text-neutral-600 dark:text-slate-300">
-        <Loader2 className="w-6 h-6 animate-spin text-[#FF5238] dark:text-blue-400" />
-        <span className="text-sm font-medium">Загрузка MessageMe...</span>
-      </div>
-    );
+    return <SplashScreen />;
   }
 
   if (!user || isPasswordRecovery) {
@@ -578,6 +606,8 @@ function MessageMeShell() {
                 />
               )}
 
+              {route === 'reels' && <ReelsPage onOpenProfile={handleOpenProfile} />}
+
               {route === 'messages' && (
                 <MessagesPage
                   initialConversationId={initialChatId}
@@ -588,6 +618,7 @@ function MessageMeShell() {
                   onOpenProfile={handleOpenProfile}
                   onOpenImage={setLightboxImage}
                   onUnreadCountChange={setUnreadMessages}
+                  onOpenStore={() => setRoute('store')}
                 />
               )}
 
